@@ -21,10 +21,11 @@ function simpleTrainingEnabled(){
 }
 const polishTraining=clientTraining;
 clientTraining=function(){
- polishTraining();const client=state.client,user=state.user?.id,session=state.data.sessions.find(r=>r.id===state.selectedSessionId);
- if(!client||!session)return;
+ polishTraining();const client=state.client,user=state.user?.id;
+ if(!client)return;
  document.querySelectorAll('#clientMain form[data-exercise-log]').forEach(form=>{
- const exercise=exercisesForSession(session).find(r=>r.id===form.dataset.exerciseLog);if(!exercise)return;
+ const session=state.data.sessions.find(r=>r.id===(form.dataset.trainingSession||state.selectedSessionId));
+ const exercise=session&&exercisesForSession(session).find(r=>r.id===form.dataset.exerciseLog);if(!exercise)return;
  let chain=Promise.resolve(),pending=0;const manual=form.querySelector('button[type="submit"],button.btn.primary');
  const simple=simpleTrainingEnabled(),failedSets=new Set();
  const setManualVisible=visible=>{if(manual&&simple){manual.hidden=!visible;manual.style.display=visible?'':'none';manual.textContent=visible?'Retry saving':'Save sets';}};

@@ -1605,12 +1605,39 @@ function cardioLogForm(session) {
     <p data-cardio-status role="status" aria-live="polite"></p>
   </form>`;
 }
+function cardioCircuitMarkup(session) {
+ if(typeof exercisesForSession!=='function')return '';
+ const exercises=exercisesForSession(session);
+ if(!exercises.length)return '';
+ const day=state.data.programs.flatMap(p=>p.days||[]).find(d=>d.id===session.programme_day_id);
+ const previous=state.selectedSessionId;
+ let cards;
+ try {
+  state.selectedSessionId=session.id;
+  cards=exercises.map(ex=>exerciseCard(ex,exerciseTrackingMode(ex)==='reps')).join('');
+ } finally {state.selectedSessionId=previous;}
+ return `<details class="cardio-circuit" data-circuit-session="${esc(session.id)}" ${session.id===previous?'open':''}><summary>Exercises & circuit log</summary>${day?.coach_notes?'<p>'+esc(day.coach_notes)+'</p>':''}<p>Record your circuit sets below. Save your cardio time separately.</p>${cards}${day?.recovery_notes?'<p>'+esc(day.recovery_notes)+'</p>':''}</details>`;
+}
+function bindCardioCircuitLogs() {
+ const client=state.client?.id,account=state.user?.id;
+ $$('#clientMain [data-circuit-session]').forEach(section=>{
+  section.querySelectorAll('[data-exercise-choice]').forEach(control=>control.closest('.gym-swap')?.remove());
+  section.querySelectorAll('[data-exercise-log]').forEach(form=>{
+   form.dataset.trainingSession=section.dataset.circuitSession;
+   form.onsubmit=event=>{
+    if(!form.isConnected||state.client?.id!==client||state.user?.id!==account){event.preventDefault();return;}
+    return saveExerciseLog(event);
+   };
+  });
+ });
+}
 function cardioLogCard(session,open=false) {
  const a=session.source_metadata?.cardio_log,manual=session.source_system==='client_manual_cardio',complete=session.status==='completed';
  return `<article class="activity-session cardio-simple"><div class="panel-head"><h3>${esc(session.title)}</h3><span class="pill">${complete?'Completed':'To do'}</span></div>
  ${!manual?`<p class="activity-rx"><strong>Coach’s plan:</strong> ${session.duration_minutes?esc(session.duration_minutes)+' min · ':''}${session.distance_km?esc(session.distance_km)+' km · ':''}${esc(session.zone||'')}${session.heart_rate_target?' · '+esc(session.heart_rate_target):''}</p>${session.notes?'<p>'+esc(session.notes)+'</p>':''}<p class="muted">Complete when it suits you. Record what you actually did.</p>`:''}
  ${a?`<p class="cardio-saved-result"><strong>Saved:</strong> ${esc(a.activity)} · ${esc(a.duration_minutes)} min${a.distance_km!=null?' · '+esc(a.distance_km)+' km':''}</p>`:complete?'<p>Marked complete. No cardio time has been recorded yet.</p>':''}
  ${manual?'<p class="muted">'+esc(fmt(session.session_date))+' · Extra session</p>':''}
+ ${cardioCircuitMarkup(session)}
  <details class="cardio-log-toggle" ${open?'open':''}><summary>${a?'Edit saved cardio':complete?'Add completed time':'Log this session'}</summary>${cardioLogForm(session)}</details></article>`;
 }
 function bindCardioLogForms() {
@@ -1692,6 +1719,7 @@ function clientTraining() {
     $('#clientMain').innerHTML=clientHeader('','Training & activity','Choose a session, enter your minutes and save.')+startNote+categoryTabs+`<p id="cardioSaveStatus" role="status" aria-live="polite"></p><section class="panel"><h2>Your cardio sessions</h2><p class="muted">Work through these whenever you can. Saving your time completes the session.</p><div class="activity-list">${pending.map((s,i)=>cardioLogCard(s,i===0||s.id===state.selectedSessionId)).join('')||'<p>No assigned cardio left to log.</p>'}</div></section>${currentWeek()?.published?`<details class="panel cardio-own"><summary>+ Log extra cardio</summary><p>For an additional session you did yourself.</p>${cardioLogForm(null)}</details>`:''}${completed.length?`<details class="panel cardio-history"><summary>Saved cardio (${completed.length})</summary>${completed.map(s=>cardioLogCard(s)).join('')}</details>`:''}`;
     bindTrainingCategoryTabs();
     bindCardioLogForms();
+    bindCardioCircuitLogs();
     return;
   }
   if (state.trainingCategory === 'mobility') {

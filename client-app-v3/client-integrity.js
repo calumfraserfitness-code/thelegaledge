@@ -48,7 +48,7 @@ exerciseCard=function(ex,loggable=false){
  if(mode==='completion')return '<article class="exercise-card"><h3>'+esc(ex.name)+'</h3><p>'+esc(ex.reps||'Move gently through the prescribed range')+'</p><p>'+esc(ex.coach_instructions||ex.notes||'')+'</p><small>Complete the mobility session using the tick above. No rep or weight entry is needed.</small></article>';
  if(mode==='duration')return integrityExerciseCard(ex,false);
  let html=integrityExerciseCard(ex,loggable);
- if(/push.?up|sit.?up|bodyweight|glute bridge|dead bug|bird dog|reverse lunge/i.test(ex.name)){html=html.replace(/<label>Load<input[^>]*><\/label>/g,'').replace(/<label>RIR<input[^>]*><\/label>/g,'');}
+ if(/push.?up|sit.?up|bodyweight|glute bridge|dead bug|bird dog/i.test(ex.name)||(/reverse lunge/i.test(ex.name)&&!/kettlebell|dumbbell|barbell|weighted|\b(?:kb|db)\b/i.test(ex.name))){html=html.replace(/<label>Load<input[^>]*><\/label>/g,'').replace(/<label>RIR<input[^>]*><\/label>/g,'');}
  return html;
 };
 const integrityAssignments=assignedMealsForPlan;
