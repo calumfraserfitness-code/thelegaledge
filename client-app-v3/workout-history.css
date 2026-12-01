@@ -23,3 +23,16 @@
 .wh-history[open]>summary::after,.wh-workout[open]>summary::after{content:"▾"}
 .wh-workout>summary::after{position:absolute;right:4px;top:8px}
 .wh-workout>summary{padding-right:24px}
+.wh-focus{margin:12px 0;border:1px solid var(--line,#d9e1e8);border-radius:12px;padding:12px;background:var(--panel,#fff)}
+.wh-focus-heading h3,.wh-coach-focus h2{margin:0 0 6px;font-size:1.04rem}
+.wh-focus-heading p{margin:0 0 5px;font-weight:650;font-size:.9rem}
+.wh-focus-heading small{color:var(--muted,#526579);font-size:.82rem}
+.wh-focus-row{border-top:1px solid var(--line,#d9e1e8);margin-top:12px;padding-top:12px}
+.wh-focus-row h4{margin:0 0 7px;font-size:.95rem}
+.wh-focus-metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wh-focus-metrics span,.wh-focus-target span{display:block;color:var(--muted,#526579);font-size:.78rem;margin-bottom:3px}
+.wh-focus-metrics b,.wh-focus-target b{display:block;font-size:.9rem;line-height:1.4}
+.wh-focus-set{display:inline-block;font-size:.76rem;margin:5px 5px 0 0}
+.wh-focus-target{margin-top:8px;padding:9px 10px;background:#edf3fa;border-left:3px solid #39678f;border-radius:6px;color:#213e56}
+.wh-focus-target p{margin:4px 0 0;font-size:.83rem;line-height:1.4}
+.wh-lift-focus>summary{cursor:pointer;font-weight:650;padding:8px}

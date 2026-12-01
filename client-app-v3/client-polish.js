@@ -44,7 +44,7 @@ clientTraining=function(){
  if(saved.length!==rows.length||saved.some(r=>r.client_id!==client.id||r.training_session_id!==session.id||r.program_exercise_id!==exercise.id||r.set_number!==set))throw Error('Save was not confirmed.');
  if(!active())return;
  const keys=new Set(saved.map(r=>r.training_session_id+'|'+r.program_exercise_id+'|'+r.set_number));state.data.exerciseLogs=[...saved,...(state.data.exerciseLogs||[]).filter(r=>!keys.has(r.training_session_id+'|'+r.program_exercise_id+'|'+r.set_number))];
- failedSets.delete(set);if(!failedSets.size)setManualVisible(false);if(status&&form.isConnected)status.textContent='Set '+set+' saved.';
+ window.WorkoutHistory?.refreshFocus(session);failedSets.delete(set);if(!failedSets.size)setManualVisible(false);if(status&&form.isConnected)status.textContent='Set '+set+' saved.';
  }catch(error){failedSets.add(set);if(active()&&form.isConnected){setManualVisible(true);if(status)status.textContent='Set '+set+' didn’t save. '+(simple?'Tap Retry saving.':'Use Save sets to retry.');}}finally{pending--;if(manual&&pending===0)manual.disabled=false;}
  });
  });

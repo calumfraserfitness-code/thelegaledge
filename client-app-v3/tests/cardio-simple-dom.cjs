@@ -48,9 +48,11 @@ state.data.sessions=[{id:'cardio-a',week_id:cw.id,training_type:'cardio',title:'
  const circuit=doc.querySelector('[data-circuit-session="kb-a"]');
  assert(circuit.textContent.includes('Three rounds, then bike intervals'));
  assert(circuit.textContent.includes('Bike Intervals'));
- assert.equal(circuit.querySelectorAll('[data-exercise-log]').length,2,'Circuit reps can be logged; bike remains a prescription with cardio time');
+ assert.equal(circuit.querySelectorAll('[data-exercise-log]').length,3,'Circuit weights and timed bike intervals can both be logged');
  assert(circuit.querySelector('[data-exercise-log="kb-lunge"] [name="load_1"]'),'Weighted reverse lunges retain weight logging');
  assert(circuit.querySelector('.last-set').textContent.includes('14'),'Previous reps visible beside new set');
+ assert(circuit.textContent.includes('Progress & next targets'));assert(circuit.textContent.includes('22 lb × 14 reps'));assert(circuit.textContent.includes('30 sec hard / 60 sec easy'));
+ const timed=circuit.querySelector('[data-exercise-log="bike-interval"]');assert(timed.querySelector('[name="duration_1"]'));timed.elements.duration_1.value='90';timed.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,0));assert.equal(run(`state.data.exerciseLogs.find(l=>l.program_exercise_id==='bike-interval'&&l.training_session_id==='kb-a').duration_seconds`),90);
  const sets=circuit.querySelector('form');sets.elements.reps_1.value='15';sets.elements.load_1.value='20';
  sets.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,0));
  assert.equal(run(`state.data.exerciseLogs.find(l=>l.program_exercise_id==='kb-squat'&&l.training_session_id!=='old-circuit').training_session_id`),'kb-a','Correct circuit saves even when another session is selected');
@@ -58,6 +60,7 @@ state.data.sessions=[{id:'cardio-a',week_id:cw.id,training_type:'cardio',title:'
  sets.elements.reps_1.value='16';sets.elements.reps_1.dispatchEvent(new dom.window.Event('change',{bubbles:true}));await new Promise(r=>setTimeout(r,0));
  assert.equal(run(`state.data.exerciseLogs.find(l=>l.training_session_id==='kb-a'&&l.program_exercise_id==='kb-squat').reps`),16,'Autosave also uses the form session');
  assert(!run(`state.data.exerciseLogs.some(l=>l.training_session_id==='kb-b')`),'Other circuit receives no autosaved sets');
+ assert(circuit.querySelector('.wh-focus').textContent.includes('20 lb × 16 reps'),'Progress snapshot refreshes after saving without replacing form inputs');
  run(`clientTraining()`);
  assert.equal(doc.querySelector('[data-circuit-session="kb-a"] [name="reps_1"]').value,'16','Saved sets return on reopening');
  assert.equal(doc.querySelector('[data-circuit-session="kb-b"] [name="reps_1"]').value,'','Other session stays blank');

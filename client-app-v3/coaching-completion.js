@@ -22,7 +22,7 @@ saveExerciseLog=async function(event){
   if(!active())return;
   const keys=new Set(saved.map(r=>r.training_session_id+'|'+r.program_exercise_id+'|'+r.set_number));
   state.data.exerciseLogs=[...saved,...state.data.exerciseLogs.filter(r=>!keys.has(r.training_session_id+'|'+r.program_exercise_id+'|'+r.set_number))];
-  toast(state.preview?'Actual sample sets saved':'Workout sets saved');
+  window.WorkoutHistory?.refreshFocus(session);toast(state.preview?'Actual sample sets saved':'Workout sets saved');
   if(status)status.textContent='Sets saved.';
   const swap=form.closest('.exercise-card')?.querySelector('[data-exercise-choice]');if(swap)swap.disabled=true;
  }catch(e){if(active()){if(status)status.textContent='Sets didn’t save. Your entries are still here. Try again.';toast(e.message,'error');}}

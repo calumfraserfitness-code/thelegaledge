@@ -1611,12 +1611,13 @@ function cardioCircuitMarkup(session) {
  if(!exercises.length)return '';
  const day=state.data.programs.flatMap(p=>p.days||[]).find(d=>d.id===session.programme_day_id);
  const previous=state.selectedSessionId;
+ const focus=window.WorkoutHistory?.focusMarkup(session,exercises)||'';
  let cards;
  try {
   state.selectedSessionId=session.id;
-  cards=exercises.map(ex=>exerciseCard(ex,exerciseTrackingMode(ex)==='reps')).join('');
+  cards=exercises.map(ex=>exerciseCard(ex,exerciseTrackingMode(ex)!=='completion')).join('');
  } finally {state.selectedSessionId=previous;}
- return `<details class="cardio-circuit" data-circuit-session="${esc(session.id)}" ${session.id===previous?'open':''}><summary>Exercises & circuit log</summary>${day?.coach_notes?'<p>'+esc(day.coach_notes)+'</p>':''}<p>Record your circuit sets below. Save your cardio time separately.</p>${cards}${day?.recovery_notes?'<p>'+esc(day.recovery_notes)+'</p>':''}</details>`;
+ return `<details class="cardio-circuit" data-circuit-session="${esc(session.id)}" ${session.id===previous||session.status!=='completed'?'open':''}><summary>Exercises & circuit log</summary>${day?.coach_notes?'<p>'+esc(day.coach_notes)+'</p>':''}<p>Record actual weights, reps and interval seconds below. Save your total cardio time separately.</p><details class="wh-lift-focus" open><summary>Last results &amp; next targets</summary>${focus}</details>${cards}${day?.recovery_notes?'<p>'+esc(day.recovery_notes)+'</p>':''}</details>`;
 }
 function bindCardioCircuitLogs() {
  const client=state.client?.id,account=state.user?.id;
