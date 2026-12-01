@@ -25,24 +25,24 @@
 .onboarding-presentation-bar strong { color: #e0bd78; letter-spacing: .1em; }
 .onboarding-presentation-bar .btn.ghost { color: #f6f1e8; border-color: #687b90; }
 .onboarding-presentation-bar .btn.primary { color: #111e2e; background: #e0bd78; }
-.onboarding-slide {
-  min-height: min(63dvh, 500px);
-  box-sizing: border-box;
-  padding: clamp(24px, 6vw, 68px) clamp(18px, 5vw, 58px);
+.onboarding-slide img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: max(180px, calc(100dvh - 180px));
+  object-fit: contain;
 }
-.onboarding-slide h2 {
-  margin: 0 0 24px;
-  color: inherit;
-  font: 400 clamp(29px, 5vw, 58px)/1.08 Georgia, serif;
+.onboarding-slide-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
-.onboarding-slide h3 {
-  margin: 0 0 6px;
-  color: #e0bd78;
-  font-size: clamp(16px, 2.4vw, 26px);
+.onboarding-presentation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
-.onboarding-slide p {
-  margin: 0;
-  color: #e0e7ef;
-  font-size: clamp(16px, 2.4vw, 24px);
-}
-.onboarding-slide [data-presentation-content] { display: grid; gap: clamp(14px, 2.5vw, 24px); }
+.onboarding-presentation-actions [hidden] { display: none; }
