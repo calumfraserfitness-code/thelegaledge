@@ -95,7 +95,8 @@
     "gym-plan.js",
     "coach-food-tracking.js",
     "coach-client-overview.js",
-    "weekly-email-health.js"
+    "weekly-email-health.js",
+    "onboarding-presentation.js"
   ],
   "styles": [
     "app.css",
@@ -155,6 +156,7 @@
     "roadmap-call-review.css",
     "coach-plan-simple.css",
     "coaching-progression.css",
-    "coach-client-overview.css"
+    "coach-client-overview.css",
+    "onboarding-presentation.css"
   ]
 }
