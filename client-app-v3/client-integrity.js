@@ -1,11 +1,12 @@
 /* Client-bound views and clear evidence for imported records. */
-let integrityLoadedClient=null;
+let integrityLoadedClient=null,integrityLoadSequence=0;
 const integrityLoad=loadClientData;
 loadClientData=async function(id){
+ const request=++integrityLoadSequence,user=state.user?.id,role=state.role;
  if(integrityLoadedClient!==id){state.data=emptyData();state.selectedNutritionPlanId=null;state.selectedNutritionDate=null;state.selectedSessionId=null;state.mealKind=null;state.mealBatchPortions=1;state.progressRange='all';state.foodUnits=state.client?.weight_unit==='kg'?'metric':'us';}
  integrityLoadedClient=null;
- await integrityLoad(id);
- if(state.client?.id!==id)return false;
+ const result=await integrityLoad(id);
+ if(result===false||request!==integrityLoadSequence||state.client?.id!==id||state.user?.id!==user||state.role!==role)return false;
  integrityLoadedClient=id;return true;
 };
 function legacyIntakeSections(record){
@@ -47,7 +48,7 @@ exerciseCard=function(ex,loggable=false){
  if(mode==='completion')return '<article class="exercise-card"><h3>'+esc(ex.name)+'</h3><p>'+esc(ex.reps||'Move gently through the prescribed range')+'</p><p>'+esc(ex.coach_instructions||ex.notes||'')+'</p><small>Complete the mobility session using the tick above. No rep or weight entry is needed.</small></article>';
  if(mode==='duration')return integrityExerciseCard(ex,false);
  let html=integrityExerciseCard(ex,loggable);
- if(/push.?up|sit.?up|bodyweight|glute bridge|dead bug|bird dog|reverse lunge/i.test(ex.name)){html=html.replace(/<label>Load<input[^>]*><\/label>/g,'').replace(/<label>RIR<input[^>]*><\/label>/g,'');}
+ if(/push.?up|sit.?up|bodyweight|glute bridge|dead bug|bird dog/i.test(ex.name)||(/reverse lunge/i.test(ex.name)&&!/kettlebell|dumbbell|barbell|weighted|\b(?:kb|db)\b/i.test(ex.name))){html=html.replace(/<label>Load<input[^>]*><\/label>/g,'').replace(/<label>RIR<input[^>]*><\/label>/g,'');}
  return html;
 };
 const integrityAssignments=assignedMealsForPlan;
