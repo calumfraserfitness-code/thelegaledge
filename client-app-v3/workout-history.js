@@ -89,12 +89,28 @@
   const days=(d.programs||[]).filter(p=>p.status==='active'||!p.status).flatMap(p=>p.days||[]);
   const latest=days.map(day=>{const sessions=(d.sessions||[]).filter(s=>s.programme_day_id===day.id).sort((a,b)=>String(b.session_date).localeCompare(String(a.session_date)));return {day,session:sessions[0]};}).filter(x=>x.session&&x.day.exercises?.length);
   if(!latest.length)return '';
-  return '<section class="panel wh-coach-focus"><h2>Workout progression &amp; next targets</h2><p class="wh-intro">Choose a workout to see the last actual results, changes and current prescription.</p>'+latest.map(({day,session})=>'<details class="wh-workout"><summary><b>'+esc(day.title||session.title)+'</b><span>Logged performance and next targets</span></summary>'+focusMarkup(session,day.exercises)+'</details>').join('')+'</section>';
+  return `<section class="panel wh-coach-focus" id="coachWorkoutResults">
+   <h2>Workout results &amp; next targets</h2>
+   <label>Workout<select data-wh-workout>${latest.map(({day,session})=>
+    `<option value="${esc(session.id)}">${esc(day.title||session.title)}</option>`).join('')}</select></label>
+   <div data-wh-result>${focusMarkup(latest[0].session,latest[0].day.exercises)}</div>
+  </section>`;
+ }
+ function bindCoachFocus(host){
+  const panel=host.querySelector('#coachWorkoutResults');
+  if(!panel)return;
+  const select=panel.querySelector('[data-wh-workout]'), client=state.client.id, user=state.user?.id;
+  select.onchange=()=>{
+   if(!select.isConnected||state.client?.id!==client||state.user?.id!==user)return;
+   const session=state.data.sessions.find(row=>row.id===select.value);
+   const day=state.data.programs.flatMap(program=>program.days||[]).find(row=>row.id===session?.programme_day_id);
+   if(day)panel.querySelector('[data-wh-result]').innerHTML=focusMarkup(session,day.exercises);
+  };
  }
  document.addEventListener('toggle',event=>{const box=event.target;if(!box.matches?.('.wh-history[data-wh-owner]')||!box.open||box.dataset.whLoaded)return;const owner=[state.user?.id,state.role,state.client?.id].join(':');if(box.dataset.whOwner!==owner)return;box.dataset.whLoaded='true';const template=document.createElement('template');template.innerHTML=historyMarkup(true);const content=template.content.firstElementChild;if(content)box.replaceChildren(...content.childNodes);},true);
  const progress=progressDashboardMarkup;progressDashboardMarkup=function(){return progress()+historyMarkup();};
  const training=clientTraining;clientTraining=function(){const result=training(),host=$('#clientMain');if(host&&state.client){host.querySelector('.wh-history')?.remove();const anchor=host.querySelector('.training-category-tabs');if(anchor)anchor.insertAdjacentHTML('afterend',historyMarkup());else host.insertAdjacentHTML('beforeend',historyMarkup());const selected=(state.data.sessions||[]).find(s=>s.id===state.selectedSessionId);const workout=host.querySelector('.workout');if(selected&&workout&&typeof exercisesForSession==='function')workout.insertAdjacentHTML('afterbegin','<details class="wh-lift-focus"><summary>Last results &amp; next targets</summary>'+focusMarkup(selected,exercisesForSession(selected))+'</details>');}return result;};
- if(typeof coachTraining==='function'){const coach=coachTraining;coachTraining=function(){const result=coach(),host=$('#clientWorkspaceBody');if(host&&state.client){host.querySelector('.wh-history')?.remove();host.insertAdjacentHTML('afterbegin',coachFocusMarkup()+historyMarkup());}return result;};}
+ if(typeof coachTraining==='function'){const coach=coachTraining;coachTraining=function(){const result=coach(),host=$('#clientWorkspaceBody');if(host&&state.client){host.querySelector('.wh-history')?.remove();host.insertAdjacentHTML('afterbegin',coachFocusMarkup()+historyMarkup());bindCoachFocus(host);}return result;};}
  let historyLoadSequence=0;const load=loadClientData;loadClientData=async function(id){const request=++historyLoadSequence,user=state.user?.id,role=state.role;const [loaded,rows]=await Promise.all([load(id),state.preview?Promise.resolve([]):query('Recorded workout history',db.rpc('client_recorded_workouts',{p_client:id}))]);if(loaded===false||request!==historyLoadSequence||state.user?.id!==user||state.client?.id!==id||state.role!==role)return false;if(state.preview)return true;const merged=new Map((state.data.sessions||[]).map(s=>[s.id,s]));for(const row of rows)merged.set(row.id,row);state.data.sessions=[...merged.values()];return true;};
  function refreshFocus(session){
   if(!session||!state.client||typeof exercisesForSession!=='function')return;

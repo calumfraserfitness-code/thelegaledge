@@ -13,7 +13,51 @@
   box.querySelectorAll('[data-cv-close],[data-cv-dismiss]').forEach(b=>b.onclick=close);document.addEventListener('keydown',escape);box.querySelector('[data-cv-close]').focus();
  }
  const today=clientToday;clientToday=function(){const result=today(),host=$('#clientMain'),v=latest();if(!host||!v)return result;host.querySelector('#cvLatest')?.remove();host.insertAdjacentHTML('afterbegin','<section class="panel cv-card" id="cvLatest"><span class="eyebrow">VIDEO CHECK-IN</span><h2>Your latest feedback</h2><p>'+esc(v.title)+' · '+esc(fmt(v.recorded))+'</p><div class="cv-player"><iframe src="'+esc(v.embed)+'" title="Your latest video check-in" loading="eager" allow="fullscreen" allowfullscreen></iframe></div><button type="button" class="btn ghost" data-cv-watch>Open larger player</button> <a href="'+esc(v.url)+'" target="_blank" rel="noopener noreferrer">Open in Loom</a></section>');host.querySelector('[data-cv-watch]').onclick=()=>open(v);return result;};
- function publisher(refresh){const host=$('#clientWorkspaceBody'),client=state.client,account=state.user?.id;if(!host||state.role!=='coach'||!client)return;host.querySelector('#cvCoach')?.remove();const v=latest();host.insertAdjacentHTML('afterbegin','<section class="panel" id="cvCoach"><h3>Homepage video check-in</h3><p>'+(v?'Published: '+esc(v.title)+' · '+esc(fmt(v.recorded)):'No video assigned to this client yet.')+'</p><form id="cvPublish" class="editor-grid"><label class="wide">Loom share link<input name="url" type="url" required placeholder="https://www.loom.com/share/…"></label><label>Recording date<input name="recorded" type="date" required></label><label>Title<input name="title" maxlength="120" value="Your weekly feedback" required></label><p class="muted wide">Verify this recording belongs to '+esc(client.display_name)+'. Publishing embeds it directly on this client’s Today page. The latest recording date appears first.</p><button class="btn primary">Publish client video</button><p role="status"></p></form></section>');const form=$('#cvPublish');form.elements.recorded.value=iso(new Date());form.onsubmit=async e=>{e.preventDefault();if(form.dataset.saving)return;const fd=new FormData(form),link=parse(fd.get('url')),status=form.querySelector('[role=status]');if(!link){status.textContent='Use a valid Loom share link.';return;}const row={client_id:client.id,category:'recovery',title:'Video check-in · '+String(fd.get('title')).trim(),body:link.url+'\nRecorded: '+fd.get('recorded'),published:true,ingredients:[]};form.dataset.saving='true';setBusy(e.submitter,true);try{const saved=state.preview?{...row,id:'sample-video',created_at:new Date().toISOString()}:(await query('Publish check-in video',db.from('client_coaching_guidance').insert(row).select()))[0];if(!saved?.id||saved.client_id!==client.id||saved.published!==true||saved.body!==row.body)throw Error('Video publication was not confirmed.');if(state.user?.id!==account||state.client?.id!==client.id)return;state.data.coachingGuidance.push(saved);toast(state.preview?'Sample video assigned locally':'Video published to client homepage');refresh();}catch(err){if(form.isConnected)status.textContent=err.message;}finally{delete form.dataset.saving;setBusy(e.submitter,false);}};}
+ function publisher(refresh){
+  const host=$('#clientWorkspaceBody'),client=state.client,account=state.user?.id;
+  if(!host||state.role!=='coach'||!client)return;
+  host.querySelector('#cvCoach')?.remove();
+  const v=latest();
+  let recorded=iso(new Date());
+  try { recorded=window.CheckinStatus?.localDate(new Date(),client.timezone||'Europe/Dublin')||recorded; } catch {}
+  host.insertAdjacentHTML('afterbegin',`<section class="panel cv-quick" id="cvCoach">
+   <h3>Add a Loom for ${esc(client.display_name)}</h3>
+   <form id="cvPublish">
+    <div class="cv-publish-row">
+     <label>Loom share link<input name="url" type="url" required placeholder="Paste your Loom link"></label>
+     <button class="btn primary" type="submit">Publish Loom</button>
+    </div>
+    <details><summary>Edit title or recording date</summary><div class="cv-publish-row">
+     <label>Title<input name="title" maxlength="120" value="Your weekly feedback" required></label>
+     <label>Recording date<input name="recorded" type="date" value="${esc(recorded)}" required></label>
+    </div></details>
+    <p class="muted">Appears on ${esc(client.display_name)}’s Today page.${v?' Latest video: '+esc(fmt(v.recorded))+'.':''}</p>
+    <p role="status" hidden></p>
+   </form></section>`);
+  const form=$('#cvPublish');
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   const active=()=>state.role==='coach'&&state.user?.id===account&&state.client?.id===client.id;
+   if(form.dataset.saving||!form.isConnected||!active())return;
+   const fd=new FormData(form),link=parse(fd.get('url')),status=form.querySelector('[role=status]');
+   const title=String(fd.get('title')||'').trim();
+   status.hidden=false;
+   if(!link){status.textContent='Use a valid Loom share link.';return;}
+   if(!title||!fd.get('recorded')){status.textContent='Enter a title and recording date.';return;}
+   const row={client_id:client.id,category:'recovery',title:'Video check-in · '+title,body:link.url+'\nRecorded: '+fd.get('recorded'),published:true,ingredients:[]};
+   const button=form.querySelector('button[type=submit]');
+   form.dataset.saving='true';status.textContent='Publishing Loom…';setBusy(button,true);
+   try{
+    const saved=state.preview?{...row,id:'sample-video',created_at:new Date().toISOString()}:(await query('Publish check-in video',db.from('client_coaching_guidance').insert(row).select()))[0];
+    if(!saved?.id||saved.client_id!==client.id||saved.published!==true||saved.body!==row.body)throw Error('Video publication was not confirmed.');
+    if(!active())return;
+    state.data.coachingGuidance.push(saved);
+    toast(state.preview?'Sample video assigned locally':'Loom published to client homepage');
+    if(form.isConnected)refresh();
+   }catch(err){if(form.isConnected&&active())status.textContent=err.message;}
+   finally{delete form.dataset.saving;setBusy(button,false);}
+  };
+ }
  const overview=coachOverview;coachOverview=function(){const result=overview();publisher(coachOverview);return result;};
  const checkins=coachCheckins;coachCheckins=function(){const result=checkins();publisher(coachCheckins);for(const form of $$('#clientWorkspaceBody [data-coach-review]')){const label=form.querySelector('[name=video_url]')?.closest('label');if(label){form.prepend(label);label.insertAdjacentHTML('beforeend','<small>Use this field for video feedback in the app. WhatsApp review status does not publish this video.</small>');}}return result;};
  window.ClientCheckinVideo={parse,latest,open};

@@ -606,20 +606,53 @@ function weekDays(week = currentWeek()) {
   });
 }
 
+function coachCalendarStart() {
+  try { return window.CheckinStatus?.week(state.client, new Date()) || iso(monday()); }
+  catch { return iso(monday()); }
+}
+
 function plannerCards({ interactive = false, coachEdit = false, week = currentWeek() } = {}) {
-  const days = weekDays(week);
-  return `<div class="week-grid">${days.map((day) => `<article class="day-card ${day.date === iso(new Date()) ? 'today' : ''}">
+  const days = weekDays(week || (state.role === 'coach' && !interactive ? {week_start:coachCalendarStart()} : null));
+  const cardio = state.role === 'coach' && !interactive
+    ? window.LegalEdgeCardio?.completions(state.client, state.data, state.preview) || [] : [];
+  const completedIds = new Set(cardio.map(row => row.session.id));
+  const renderDay = day => {
+    const scheduled = day.sessions.filter(session => !completedIds.has(session.id));
+    const completed = cardio.filter(row => row.day === day.date);
+    return `<article class="day-card ${day.date === iso(new Date()) ? 'today' : ''}">
     <div class="day-head"><strong>${DAYS[day.dateObject.getUTCDay()]}</strong><span>${day.dateObject.getUTCDate()}</span></div>
-    ${day.sessions.map((session) => `<div class="task-row ${session.status === 'completed' ? 'done' : ''}"><label class="task"><input type="checkbox" data-session-complete="${session.id}" ${session.status === 'completed' ? 'checked' : ''} ${interactive ? '' : 'disabled'}><span><b>${esc(session.title)}</b><small>${title(session.training_type)}${session.moved_from_date ? ` · Moved from ${fmt(session.moved_from_date, { weekday: 'long' })}` : ''}</small></span></label>${interactive ? `<button class="open-session" data-open-session="${session.id}" type="button">Open</button>` : ''}</div>`).join('')}
+    ${completed.map(row => `<div class="planner-cardio"><small>✓ Cardio completed</small><b>${esc(row.name)}</b><span>${row.duration === null ? 'Time not logged' : esc(row.duration) + ' min'}${row.distance === null ? '' : ' · ' + esc(row.distance) + ' km'}</span></div>`).join('')}
+    ${scheduled.map((session) => `<div class="task-row ${session.status === 'completed' ? 'done' : ''}"><label class="task"><input type="checkbox" data-session-complete="${session.id}" ${session.status === 'completed' ? 'checked' : ''} ${interactive ? '' : 'disabled'}><span><b>${esc(session.title)}</b><small>${title(session.training_type)}${session.moved_from_date ? ` · Moved from ${fmt(session.moved_from_date, { weekday: 'long' })}` : ''}</small></span></label>${interactive ? `<button class="open-session" data-open-session="${session.id}" type="button">Open</button>` : ''}</div>`).join('')}
     <label class="task ${Number(day.step?.actual_steps || day.step?.steps || 0) >= safeStepGoal() ? 'done' : ''}"><input type="checkbox" data-step-date="${day.date}" ${Number(day.step?.actual_steps || day.step?.steps || 0) >= safeStepGoal() ? 'checked' : ''} ${interactive ? '' : 'disabled'}><span><b>${safeStepGoal().toLocaleString()} steps</b><small>Daily movement</small></span></label>
     ${coachEdit ? `<label class="planner-nutrition">Nutrition<select data-nutrition-date="${day.date}"><option value="">Not assigned</option>${state.data.nutritionPlans.filter(plan=>plan.is_active!==false).map(plan=>`<option value="${plan.id}" ${day.nutrition?.nutrition_plan_id===plan.id?'selected':''}>${esc(nutritionDayLabel(plan))}</option>`).join('')}</select></label>` : (day.nutrition ? `<label class="task ${day.nutrition.adhered?'done':''}"><input type="checkbox" data-nutrition-complete="${day.date}" ${day.nutrition.adhered?'checked':''} ${interactive?'':'disabled'}><span><b>${esc(nutritionDayLabel(state.data.nutritionPlans.find(plan=>plan.id===day.nutrition.nutrition_plan_id)||{day_type:'Nutrition'}))}</b><small>${day.nutrition.calorie_target || state.client.calorie_goal ? (day.nutrition.calorie_target || state.client.calorie_goal)+' kcal' : 'Follow your assigned meals'}</small></span></label>` : '<div class="plan-item nutrition"><b>Nutrition</b><span>Not assigned</span></div>')}
-    ${interactive && day.nutrition?.nutrition_plan_id ? `<button type="button" class="btn ghost small" data-open-meal-plan="${day.nutrition.nutrition_plan_id}" data-meal-date="${day.date}">View meals & ingredients</button>` : ''}${!day.sessions.length ? '<p class="source-gap">Rest from scheduled training</p>' : ''}
-  </article>`).join('')}</div>`;
+    ${interactive && day.nutrition?.nutrition_plan_id ? `<button type="button" class="btn ghost small" data-open-meal-plan="${day.nutrition.nutrition_plan_id}" data-meal-date="${day.date}">View meals & ingredients</button>` : ''}${!scheduled.length && !completed.length ? '<p class="source-gap">Rest from scheduled training</p>' : ''}
+  </article>`;
+  };
+  return `<div class="week-grid">${days.map(renderDay).join('')}</div>`;
+}
+
+function coachCardioWeekMarkup(week) {
+  const model = window.LegalEdgeCardio;
+  const start = week?.week_start || coachCalendarStart();
+  if (!model || !start) return '';
+  const rows = model.completions(state.client, state.data, state.preview);
+  const previous = new Date(start + 'T12:00:00Z');
+  previous.setUTCDate(previous.getUTCDate() - 7);
+  const current = model.weekSummary(rows, start);
+  const last = model.weekSummary(rows, iso(previous));
+  return `<section class="panel planner-cardio-week" aria-label="Weekly cardio">
+    <h3>Cardio this week</h3><p>${esc(current.label)}</p>
+    <details><summary>Previous week · ${esc(last.label)}</summary>
+    ${last.sessions.length ? '<ul>' + last.sessions.map(row => '<li>' +
+      esc(fmt(row.day, {weekday:'short', day:'numeric', month:'short'}) + ' · ' +
+        row.name + ' · ' + (row.duration === null ? 'Time not logged' : row.duration + ' min')) + '</li>').join('') +
+      '</ul>' : '<p>No cardio completions recorded.</p>'}
+    </details></section>`;
 }
 
 function coachPlanner() {
   const week = currentWeek();
-  $('#clientWorkspaceBody').innerHTML = `<div class="panel-head"><div><h3>${week ? esc(week.title || `Week ${week.week_number}`) : 'Current week'}</h3><span class="sub">${week?.published ? 'Published to client' : 'Draft — review and publish for client'}</span></div><div class="editor-actions">${week ? `<button class="btn ghost small" id="autofillNutrition">Auto-fill nutrition</button><button class="btn primary small" id="publishWeek">${week.published ? 'Unpublish' : 'Publish week'}</button>` : '<button class="btn primary small" id="prepareWeek">Prepare current week</button>'}</div></div>${week ? `<form id="weekEditor" class="week-editor panel"><label>Week title<input name="title" value="${esc(week.title || `Week ${week.week_number}`)}"></label><label>Goal weight (${state.client.weight_unit === 'lbs' ? 'lb' : 'kg'})<input name="goal_weight_display" type="number" step="0.1" value="${week.goal_weight_kg ? (Number(week.goal_weight_kg) * (state.client.weight_unit === 'lbs' ? 2.20462 : 1)).toFixed(1) : ''}"></label><label class="wide">Coach note<textarea name="coach_note" rows="2">${esc(week.coach_note || '')}</textarea></label><button class="btn primary small">Save week</button></form>` : '<div class="empty">The current week has not been prepared. Prepare it to review the schedule.</div>'}${plannerCards({coachEdit:!!week})}${week && state.data.sessions.some((session) => session.week_id === week.id) ? `<section class="panel"><div class="panel-head"><div><h3>Schedule editor</h3><span class="sub">Change a date to move an activity. Changes save without leaving the page.</span></div></div>${state.data.sessions.filter((session) => session.week_id === week.id).map(sessionEditorMarkup).join('')}</section>` : ''}`;
+  $('#clientWorkspaceBody').innerHTML = `<div class="panel-head"><div><h3>${week ? esc(week.title || `Week ${week.week_number}`) : 'Current week'}</h3><span class="sub">${week?.published ? 'Published to client' : 'Draft — review and publish for client'}</span></div><div class="editor-actions">${week ? `<button class="btn ghost small" id="autofillNutrition">Auto-fill nutrition</button><button class="btn primary small" id="publishWeek">${week.published ? 'Unpublish' : 'Publish week'}</button>` : '<button class="btn primary small" id="prepareWeek">Prepare current week</button>'}</div></div>${coachCardioWeekMarkup(week)}${week ? `<form id="weekEditor" class="week-editor panel"><label>Week title<input name="title" value="${esc(week.title || `Week ${week.week_number}`)}"></label><label>Goal weight (${state.client.weight_unit === 'lbs' ? 'lb' : 'kg'})<input name="goal_weight_display" type="number" step="0.1" value="${week.goal_weight_kg ? (Number(week.goal_weight_kg) * (state.client.weight_unit === 'lbs' ? 2.20462 : 1)).toFixed(1) : ''}"></label><label class="wide">Coach note<textarea name="coach_note" rows="2">${esc(week.coach_note || '')}</textarea></label><button class="btn primary small">Save week</button></form>` : '<div class="empty">The current week has not been prepared. Prepare it to review the schedule.</div>'}${plannerCards({coachEdit:!!week})}${week && state.data.sessions.some((session) => session.week_id === week.id) ? `<section class="panel"><div class="panel-head"><div><h3>Schedule editor</h3><span class="sub">Change a date to move an activity. Changes save without leaving the page.</span></div></div>${state.data.sessions.filter((session) => session.week_id === week.id).map(sessionEditorMarkup).join('')}</section>` : ''}`;
   $('#publishWeek')?.addEventListener('click', async (event) => {
     const published = !week.published;
     week.published = published;

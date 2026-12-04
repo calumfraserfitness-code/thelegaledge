@@ -32,12 +32,15 @@
   const m=model(c,d,new Date(),state.preview);
   const weekValue=m.week?(m.required.length?m.completed+' / '+m.required.length:'No required workouts'):'No published week';
   const weekDetail=m.week?(m.required.length?'Required workouts marked complete'+(m.extra.length?' · '+m.extra.length+' optional':''):'Review the weekly plan'):'Open the weekly plan to check assignments';
+  const cardio=window.LegalEdgeCardio;
+  const cardioWeek=m.today&&cardio?.weekSummary(cardio.completions(c,d,state.preview),M.week(c,new Date()));
+  const trainingDetail=weekDetail+(cardioWeek?' · Cardio: '+cardioWeek.label:'');
   const weight=m.weight?displayWeight(m.weight.v):'Not recorded',delta=m.weight&&number(c.start_weight_kg)!==null?displayWeight(m.weight.v-Number(c.start_weight_kg),true):null;
   const weightDetail=m.weight?dateLabel(m.weight.at)+' · '+m.weight.source+(delta?' · '+delta+' from start':''):'No logged weigh-in yet';
   const checkDetail=m.checks.saved?M.submissionLabel(m.checks.saved):m.checks.due?'Due '+localStamp(m.checks.due,c):m.latestCheck?'Last saved: '+M.submissionLabel(m.latestCheck):'No saved check-in';
   const date=m.today?fmt(m.today,{weekday:'long',day:'numeric',month:'long'}):'Client-local date unavailable';
   return '<section id="coachClientOverview" class="cov-overview" aria-label="Client overview"><header class="cov-heading"><div><span class="eyebrow">CLIENT AT A GLANCE</span><h2>Overview</h2><p>'+esc(date)+'</p></div></header><div class="cov-grid">'+
-   card('TRAINING THIS WEEK',weekValue,weekDetail,'planner','View weekly plan')+
+   card('TRAINING THIS WEEK',weekValue,trainingDetail,'planner','View calendar')+
    card('LATEST CHECK-IN',m.checks.label||'Not available',checkDetail,'check-ins','Review check-in')+
    card('LATEST WEIGHT',weight,weightDetail,'progress','Open progress')+
    card('TODAY’S NUTRITION',m.plan?.name||'No assigned menu',m.plan?'Assigned meals · use Nutrition to review tracking and portions':'Review the saved meal plan','nutrition','Open nutrition')+
@@ -58,7 +61,8 @@
    if(!tools){tools=document.createElement('details');tools.id='coachOverviewMore';tools.className='panel cov-more';tools.innerHTML='<summary><span>More coaching tools</span><small>Reports, activity, settings, call follow-through and private review tools</small></summary><div data-cov-details></div>';tools.open=openState.get(key)===true;tools.addEventListener('toggle',()=>openState.set(key,tools.open));host.append(tools);}
    const content=tools.querySelector('[data-cov-details]');
    // Move existing DOM nodes, including editors and listeners; do not recreate forms or write records.
-   for(const node of [...host.children])if(node!==box&&node!==tools&&!node.matches('[data-cft]'))content.append(node);
+   for(const node of [...host.children])if(node!==box&&node!==tools&&!node.matches('[data-cft],#cvCoach'))content.append(node);
+   const loom=host.querySelector(':scope > #cvCoach');if(loom&&loom.nextElementSibling!==box)box.before(loom);
    const food=host.querySelector(':scope > [data-cft]');if(food&&box.nextElementSibling!==food)box.after(food);
    if(host.lastElementChild!==tools)host.append(tools);
   }finally{observer?.takeRecords();arranging=false;}
