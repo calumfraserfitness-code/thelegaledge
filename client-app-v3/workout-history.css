@@ -47,3 +47,9 @@
 .wh-lift-weeks,.wh-coach-averages{margin:10px 0}.wh-lift-weeks>summary,.wh-coach-averages>summary{cursor:pointer;font-weight:650;padding:7px 0}
 .wh-lift-weeks th[scope="row"]{width:auto;min-width:6rem}
 .wh-week-exposure+.wh-week-exposure{margin-top:8px}.wh-week-exposure small{display:block;color:var(--muted,#526579);font-size:.77rem}
+.wh-baseline h2{margin:0 0 12px}.wh-baseline h3{margin:14px 0 6px}
+.wh-volume-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:8px}
+.wh-volume-tile{min-width:0;padding:10px 12px;border:1px solid var(--line,#d9e1e8);border-radius:8px;display:grid;gap:3px}
+.wh-volume-tile strong{font-size:1.15rem}.wh-volume-tile small,.wh-volume-weeks small{display:block;color:var(--muted,#526579);font-size:.8rem}
+.wh-volume-weeks{margin:0;padding:0;list-style:none}.wh-volume-weeks li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px 12px;padding:7px 0;border-bottom:1px solid var(--line,#d9e1e8)}
+.wh-volume-weeks strong,.wh-volume-tile strong{font-variant-numeric:tabular-nums;white-space:nowrap}

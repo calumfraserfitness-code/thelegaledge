@@ -79,28 +79,34 @@
  }
  function baselineMarkup(client,data){
   const result=trainingBaseline(client,data);
-  if(!result)return '';
+  const title='<section class="panel wh-baseline" id="coachWorkoutVolume" aria-labelledby="coachVolumeTitle"><h2 id="coachVolumeTitle">Workout volume</h2>';
+  if(!result?.latest)return title+'<p>No workouts with recorded rep sets yet.</p></section>';
   const {start,cutoff,latest,baseline,overall,similar,weekly}=result;
-  if(!latest)return '<section class="wh-baseline"><h3>Workout averages</h3><p>No workouts with recorded rep sets yet.</p></section>';
   const unit=['lb','lbs'].includes(client.weight_unit)?'lb':'kg';
-  const row=(label,count,sets,reps,volume,weighted)=>'<tr><th scope="row">'+esc(label)+'</th><td>'+count+'</td><td>'+number(sets)+'</td><td>'+number(reps)+'</td><td>'+esc(loadVolume(volume,unit))+(weighted&&weighted<count?' <small>('+weighted+'/'+count+' workouts)</small>':'')+'</td></tr>';
-  const average=(label,stats)=>row(label,stats.count,stats.sets,stats.reps,stats.volume,stats.weighted);
+  const stats=(sets,reps)=>number(sets)+' sets · '+number(reps)+' reps';
+  const tile=(label,volume,detail)=>'<div class="wh-volume-tile"><span>'+esc(label)+'</span><strong>'+
+   esc(loadVolume(volume,unit))+'</strong><small>'+esc(detail)+'</small></div>';
+  const averageDetail=value=>value.count?stats(value.sets,value.reps)+' per workout · '+number(value.count)+' logged':'No workouts recorded';
+  const workoutRow=(label,value)=>'<li><span><b>'+esc(label)+'</b><small>'+esc(averageDetail(value))+'</small></span><strong>'+
+   esc(loadVolume(value.volume,unit))+'</strong></li>';
+  const workoutCount=count=>number(count)+' workout'+(count===1?'':'s');
   const loggedWeeks=weekly.slice(1).filter(week=>week.workouts);
-  const weeklyAverage=trainingAverage(loggedWeeks);
-  const weeklyRow=loggedWeeks.length?row('Average per logged week ('+loggedWeeks.length+'/4)',
-   number(loggedWeeks.reduce((sum,week)=>sum+week.workouts,0)/loggedWeeks.length),
-   weeklyAverage.sets,weeklyAverage.reps,weeklyAverage.volume,0):'';
-
-  return '<section class="wh-baseline"><h3>Workout averages</h3><p class="wh-intro">Compare the latest workout with your previous four full weeks ('+
-   esc(fmt(cutoff)+' to '+fmt(dayOffset(start,-1)))+'). Load volume is weight × reps, summed across logged weighted sets. Assisted, bodyweight and timed sets stay out of load volume.</p>'+
-   '<div class="wh-table"><table><thead><tr><th>Period</th><th>Workouts</th><th>Sets per workout</th><th>Reps per workout</th><th>Load volume per workout</th></tr></thead><tbody>'+
-   row('Latest · '+(latest.session.title||'Workout')+' · '+fmt(latest.date),1,latest.sets,latest.reps,latest.loaded?latest.volume:null,latest.loaded?1:0)+
-   average('Previous four full weeks',baseline)+(similar.count?average('Same workout · '+latest.session.title,similar):'')+
-   average('Recorded history available in app',overall)+'</tbody></table></div>'+
-   '<details class="wh-weekly"><summary>Weekly workout totals</summary><p class="wh-intro">Weeks without logs stay blank. Average load volume uses weeks with recorded loads. Compare similar exercise mixes and logging coverage.</p>'+
-   '<div class="wh-table"><table><thead><tr><th>Week</th><th>Workouts</th><th>Total sets</th><th>Total reps</th><th>Total load volume</th></tr></thead><tbody>'+
-   weekly.map((week,index)=>row(index?'Week of '+fmt(week.from):'This week so far',week.workouts,week.workouts?week.sets:null,week.workouts?week.reps:null,week.loaded?week.volume:null,0)).join('')+weeklyRow+
-   '</tbody></table></div></details><p class="wh-intro">Use the same lifts, effort and recovery to decide whether to add reps or load, hold, or reduce sets.</p></section>';
+  const weekAverage=trainingAverage(loggedWeeks);
+  const weekRow=(label,volume,detail)=>'<li><span><b>'+esc(label)+'</b><small>'+esc(detail)+'</small></span><strong>'+
+   esc(loadVolume(volume,unit))+'</strong></li>';
+  return title+'<div class="wh-volume-tiles">'+
+   tile('Latest workout · '+(latest.session.title||'Workout'),latest.loaded?latest.volume:null,fmt(latest.date)+' · '+stats(latest.sets,latest.reps))+
+   tile('Previous four full weeks · per workout',baseline.volume,averageDetail(baseline))+'</div>'+
+   '<h3>Weekly workout totals</h3><ul class="wh-volume-weeks" aria-label="Weekly workout totals">'+
+   weekly.map((week,index)=>weekRow(index?'Week of '+fmt(week.from):'This week so far',week.loaded?week.volume:null,
+    week.workouts?workoutCount(week.workouts)+' · '+stats(week.sets,week.reps):'No workouts recorded')).join('')+
+   (loggedWeeks.length?weekRow('Average per logged week ('+loggedWeeks.length+'/4)',weekAverage.volume,
+    stats(weekAverage.sets,weekAverage.reps)+' per week'):'')+'</ul>'+
+   '<p class="wh-intro">Load volume adds weight × reps across logged weighted sets. Weekly averages use recorded weeks and available loads.</p>'+
+   '<details class="wh-coach-averages"><summary>More workout averages</summary><ul class="wh-volume-weeks">'+
+   workoutRow('Previous four full weeks · '+fmt(cutoff)+' to '+fmt(dayOffset(start,-1)),baseline)+
+   (similar.count?workoutRow('Same workout · '+latest.session.title,similar):'')+
+   workoutRow('Recorded workout history',overall)+'</ul></details></section>';
  }
  function actual(r){return [r?.load,r?.reps,r?.duration_seconds,r?.source_metadata?.original_set?.distance_meters].some(v=>numeric(v)!==null);}
  function setText(r,unit){if(!r)return '—';const load=weightValue(r,unit),reps=numeric(r.reps),duration=numeric(r.duration_seconds),distance=numeric(r.source_metadata?.original_set?.distance_meters);return [load!==null?number(load)+' '+unit:null,reps!==null?number(reps)+' reps':null,duration!==null?number(duration)+' sec':null,distance!==null?number(distance)+' m':null].filter(Boolean).join(' × ')||'—';}
@@ -317,8 +323,7 @@
   const latest=days.map(day=>{const sessions=(d.sessions||[]).filter(s=>s.programme_day_id===day.id).sort((a,b)=>String(b.session_date).localeCompare(String(a.session_date)));return {day,session:sessions[0]};})
    .filter(x=>x.session&&x.day.exercises?.length)
    .sort((a,b)=>String(lastResult.get(b.day.id)||'').localeCompare(String(lastResult.get(a.day.id)||'')));
-  const baseline=baselineMarkup(c,d);
-  if(!latest.length)return baseline?'<section class="panel">'+baseline+'</section>':'';
+  if(!latest.length)return '';
   return `<section class="panel wh-coach-focus" id="coachWorkoutResults">
    <h2>Workout results &amp; next targets</h2>
    <label>Workout<select data-wh-workout>${latest.map(({day,session})=>
@@ -327,7 +332,6 @@
     <option value="unknown">Needs review</option><option value="normal">Normal</option><option value="poor">Poor</option>
    </select></label>
    <div data-wh-result>${focusMarkup(latest[0].session,latest[0].day.exercises)}</div>
-   <details class="wh-coach-averages"><summary>Whole-workout and weekly volume</summary>${baseline}</details>
   </section>`;
  }
  function bindCoachFocus(host){
@@ -346,7 +350,8 @@
  document.addEventListener('toggle',event=>{const box=event.target;if(!box.matches?.('.wh-history[data-wh-owner]')||!box.open||box.dataset.whLoaded)return;const owner=[state.user?.id,state.role,state.client?.id].join(':');if(box.dataset.whOwner!==owner)return;box.dataset.whLoaded='true';const template=document.createElement('template');template.innerHTML=historyMarkup(true);const content=template.content.firstElementChild;if(content)box.replaceChildren(...content.childNodes);},true);
  const progress=progressDashboardMarkup;progressDashboardMarkup=function(){return progress()+historyMarkup();};
  const training=clientTraining;clientTraining=function(){const result=training(),host=$('#clientMain');if(host&&state.client){host.querySelector('.wh-history')?.remove();const anchor=host.querySelector('.training-category-tabs');if(anchor)anchor.insertAdjacentHTML('afterend',historyMarkup());else host.insertAdjacentHTML('beforeend',historyMarkup());const selected=(state.data.sessions||[]).find(s=>s.id===state.selectedSessionId);const workout=host.querySelector('.workout');if(selected&&workout&&typeof exercisesForSession==='function')workout.insertAdjacentHTML('afterbegin','<details class="wh-lift-focus"><summary>Last results &amp; next targets</summary>'+focusMarkup(selected,exercisesForSession(selected))+'</details>');}return result;};
- if(typeof coachTraining==='function'){const coach=coachTraining;coachTraining=function(){const result=coach(),host=$('#clientWorkspaceBody');if(host&&state.client){host.querySelector('.wh-history')?.remove();host.insertAdjacentHTML('afterbegin',coachFocusMarkup()+historyMarkup());bindCoachFocus(host);}return result;};}
+ if(typeof coachTraining==='function'){const coach=coachTraining;coachTraining=function(){const result=coach(),host=$('#clientWorkspaceBody');if(host&&state.client){host.querySelector('.wh-history')?.remove();host.insertAdjacentHTML('afterbegin',baselineMarkup(state.client,state.data)+coachFocusMarkup()+historyMarkup());bindCoachFocus(host);}return result;};}
+ if(typeof coachProgress==='function'){const coach=coachProgress;coachProgress=function(){const result=coach();const host=$('#clientWorkspaceBody');if(host&&state.client)host.insertAdjacentHTML('afterbegin',baselineMarkup(state.client,state.data));return result;};}
  let historyLoadSequence=0;const load=loadClientData;loadClientData=async function(id){const request=++historyLoadSequence,user=state.user?.id,role=state.role;const [loaded,rows]=await Promise.all([load(id),state.preview?Promise.resolve([]):query('Recorded workout history',db.rpc('client_recorded_workouts',{p_client:id}))]);if(loaded===false||request!==historyLoadSequence||state.user?.id!==user||state.client?.id!==id||state.role!==role)return false;if(state.preview)return true;const merged=new Map((state.data.sessions||[]).map(s=>[s.id,s]));for(const row of rows)merged.set(row.id,row);state.data.sessions=[...merged.values()];return true;};
  function refreshFocus(session){
   if(!session||!state.client||typeof exercisesForSession!=='function')return;
