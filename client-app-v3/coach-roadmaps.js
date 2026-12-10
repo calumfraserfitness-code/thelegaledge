@@ -94,8 +94,12 @@
  const overview=coachOverview;coachOverview=function(){const result=overview();mount(true);return result;};
  const goals=coachCoachingGoals;coachCoachingGoals=function(){
   const result=goals();if(!eligible())return result;const host=$('#clientWorkspaceBody');if(!host)return result;
-  const disclosure=document.createElement('details');disclosure.className='panel cr-published';disclosure.innerHTML='<summary>Client-visible targets · existing editor</summary><p>Separate from your private roadmap. Changes here affect the goals clients see.</p>';
-  while(host.firstChild)disclosure.append(host.firstChild);host.append(disclosure);mount(false);return result;
+  const shared=host.querySelector('.cw-shared-goals');
+  const disclosure=document.createElement('details');disclosure.className='panel cr-published';disclosure.innerHTML='<summary>Edit shared goals &amp; targets</summary><p>Changes here affect the goals clients see.</p>';
+  for(const node of [...host.children])if(node!==shared)disclosure.append(node);
+  host.append(disclosure);mount(false);
+  if(shared)host.prepend(shared,disclosure);
+  return result;
  };
  const workspace=renderClientWorkspace;renderClientWorkspace=function(){const result=workspace();if(state.role==='coach'){const tabs=document.querySelector('#clientTabs');tabs?.querySelectorAll('[data-client-tab="goals"]').forEach(b=>{if(b.textContent!=='Goals & long-term plan')b.textContent='Goals & long-term plan';if(b.parentElement!==tabs)tabs.querySelector('[data-client-tab="overview"]')?.after(b);b.classList.add('cr-primary-tab');});window.CoachMobile?.sync?.();}return result;};
  let hubSequence=0,openSequence=0;

@@ -36,3 +36,14 @@
 .wh-focus-target{margin-top:8px;padding:9px 10px;background:#edf3fa;border-left:3px solid #39678f;border-radius:6px;color:#213e56}
 .wh-focus-target p{margin:4px 0 0;font-size:.83rem;line-height:1.4}
 .wh-lift-focus>summary{cursor:pointer;font-weight:650;padding:8px}
+.wh-baseline{margin:12px 0 16px}.wh-baseline h3{margin:0;font-size:1rem}
+.wh-baseline th[scope="row"]{width:auto}.wh-baseline table{min-width:31rem}
+.wh-weekly{margin:12px 0}.wh-weekly>summary{cursor:pointer;font-weight:650;padding:7px 0}
+.wh-volume-line{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0;padding:8px 10px;background:var(--soft,#edf3fa);border-radius:8px;font-size:.84rem;font-variant-numeric:tabular-nums}
+.wh-volume-line span{color:var(--muted,#526579)}
+.wh-decision{margin:8px 0;padding:9px 10px;border-left:3px solid #6b7787;border-radius:6px;background:var(--soft,#edf3fa)}
+.wh-decision.up{border-left-color:#237449}.wh-decision.reduce{border-left-color:#aa6325}
+.wh-decision p{margin:3px 0 0;font-size:.84rem;line-height:1.45}
+.wh-lift-weeks,.wh-coach-averages{margin:10px 0}.wh-lift-weeks>summary,.wh-coach-averages>summary{cursor:pointer;font-weight:650;padding:7px 0}
+.wh-lift-weeks th[scope="row"]{width:auto;min-width:6rem}
+.wh-week-exposure+.wh-week-exposure{margin-top:8px}.wh-week-exposure small{display:block;color:var(--muted,#526579);font-size:.77rem}

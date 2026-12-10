@@ -22,7 +22,7 @@ ctx.state.data.coachingGuidance=[{client_id:'client-a',published:true,title:'Agr
 assert.equal(vm.runInContext("coachingGoalValue({metric:'weight_kg'})",ctx),89,'Latest check-in weight supersedes older progress record');
 const markup=vm.runInContext('coachingGoalsMarkup()',ctx);assert(markup.includes('196.2 / 187.4 lb'));assert(markup.includes('Sleep routine'));assert(markup.includes('Historical instruction'));assert(!markup.includes('PRIVATE OTHER CLIENT'));assert(!markup.includes('UNPUBLISHED DRAFT'));
 ctx.state.role='client';ctx.state.clientView='support';
-const compact=vm.runInContext('coachingGoalsMarkup()',ctx);assert(compact.includes('cw-goals-compact'));assert(compact.includes('196.2 / 187.4 lb'));assert(!compact.includes('Agreed plan'));assert(!compact.includes('class="pill"'));
+const compact=vm.runInContext('coachingGoalsMarkup()',ctx);assert(compact.includes('cw-goals-compact'));assert(compact.includes('196.2 / 187.4 lb'));assert(compact.includes('Current priorities'));assert(compact.includes('Build strength'));assert(!compact.includes('class="pill"'));
 ctx.state.data.coachingGoals=[];assert(vm.runInContext('coachingGoalsMarkup()',ctx).includes('Build strength'));
 
 console.log('PASS: missing health readings excluded, decreasing goals, no-data goals, distinct strength-session counts and check-in metric fallback.');
