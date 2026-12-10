@@ -350,7 +350,37 @@
  document.addEventListener('toggle',event=>{const box=event.target;if(!box.matches?.('.wh-history[data-wh-owner]')||!box.open||box.dataset.whLoaded)return;const owner=[state.user?.id,state.role,state.client?.id].join(':');if(box.dataset.whOwner!==owner)return;box.dataset.whLoaded='true';const template=document.createElement('template');template.innerHTML=historyMarkup(true);const content=template.content.firstElementChild;if(content)box.replaceChildren(...content.childNodes);},true);
  const progress=progressDashboardMarkup;progressDashboardMarkup=function(){return progress()+historyMarkup();};
  const training=clientTraining;clientTraining=function(){const result=training(),host=$('#clientMain');if(host&&state.client){host.querySelector('.wh-history')?.remove();const anchor=host.querySelector('.training-category-tabs');if(anchor)anchor.insertAdjacentHTML('afterend',historyMarkup());else host.insertAdjacentHTML('beforeend',historyMarkup());const selected=(state.data.sessions||[]).find(s=>s.id===state.selectedSessionId);const workout=host.querySelector('.workout');if(selected&&workout&&typeof exercisesForSession==='function')workout.insertAdjacentHTML('afterbegin','<details class="wh-lift-focus"><summary>Last results &amp; next targets</summary>'+focusMarkup(selected,exercisesForSession(selected))+'</details>');}return result;};
- if(typeof coachTraining==='function'){const coach=coachTraining;coachTraining=function(){const result=coach(),host=$('#clientWorkspaceBody');if(host&&state.client){host.querySelector('.wh-history')?.remove();host.insertAdjacentHTML('afterbegin',baselineMarkup(state.client,state.data)+coachFocusMarkup()+historyMarkup());bindCoachFocus(host);}return result;};}
+ let programmeEditorFor=null;
+ function arrangeCoachTraining(host){
+  const client=state.client,owner=[state.user?.id,client.id].join(':');
+  host.querySelector('.wh-history')?.remove();
+  host.insertAdjacentHTML('afterbegin',baselineMarkup(client,state.data)+coachFocusMarkup()+historyMarkup());
+  const editor=host.querySelector(':scope > .qt-disclosure');
+  if(editor)host.querySelector('#coachWorkoutVolume')?.after(editor);
+  const programmes=[...host.querySelectorAll(':scope > .programme')];
+  if(programmes.length){
+   const full=document.createElement('details');
+   full.className='panel qt-disclosure';full.open=programmeEditorFor===owner;
+   const summary=document.createElement('summary');summary.textContent='Full programme editor';
+   full.append(summary);
+   for(const node of [...host.children]){
+    if(node.matches('.programme,.le-coach-tools'))full.append(node);
+   }
+   host.append(full);
+   full.ontoggle=()=>{
+    if(full.isConnected&&state.client?.id===client.id)programmeEditorFor=full.open?owner:null;
+   };
+  }
+  bindCoachFocus(host);
+ }
+ if(typeof coachTraining==='function'){
+  const coach=coachTraining;
+  coachTraining=function(){
+   const result=coach(),host=$('#clientWorkspaceBody');
+   if(host&&state.client)arrangeCoachTraining(host);
+   return result;
+  };
+ }
  if(typeof coachProgress==='function'){const coach=coachProgress;coachProgress=function(){const result=coach();const host=$('#clientWorkspaceBody');if(host&&state.client)host.insertAdjacentHTML('afterbegin',baselineMarkup(state.client,state.data));return result;};}
  let historyLoadSequence=0;const load=loadClientData;loadClientData=async function(id){const request=++historyLoadSequence,user=state.user?.id,role=state.role;const [loaded,rows]=await Promise.all([load(id),state.preview?Promise.resolve([]):query('Recorded workout history',db.rpc('client_recorded_workouts',{p_client:id}))]);if(loaded===false||request!==historyLoadSequence||state.user?.id!==user||state.client?.id!==id||state.role!==role)return false;if(state.preview)return true;const merged=new Map((state.data.sessions||[]).map(s=>[s.id,s]));for(const row of rows)merged.set(row.id,row);state.data.sessions=[...merged.values()];return true;};
  function refreshFocus(session){

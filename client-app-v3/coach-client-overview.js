@@ -40,13 +40,13 @@
   const checkDetail=m.checks.saved?M.submissionLabel(m.checks.saved):m.checks.due?'Due '+localStamp(m.checks.due,c):m.latestCheck?'Last saved: '+M.submissionLabel(m.latestCheck):'No saved check-in';
   const date=m.today?fmt(m.today,{weekday:'long',day:'numeric',month:'long'}):'Client-local date unavailable';
   return '<section id="coachClientOverview" class="cov-overview" aria-label="Client overview"><header class="cov-heading"><div><span class="eyebrow">CLIENT AT A GLANCE</span><h2>Overview</h2><p>'+esc(date)+'</p></div></header><div class="cov-grid">'+
-   card('TRAINING THIS WEEK',weekValue,trainingDetail,'planner','View calendar')+
    card('LATEST CHECK-IN',m.checks.label||'Not available',checkDetail,'check-ins','Review check-in')+
+   card('TRAINING THIS WEEK',weekValue,trainingDetail,'training','Training & volume')+
    card('LATEST WEIGHT',weight,weightDetail,'progress','Open progress')+
    card('TODAY’S NUTRITION',m.plan?.name||'No assigned menu',m.plan?'Assigned meals · use Nutrition to review tracking and portions':'Review the saved meal plan','nutrition','Open nutrition')+
    '</div><div class="cov-two"><section class="panel cov-goals"><div class="cov-row"><h2>Agreed goals</h2>'+button('goals','Edit goals')+'</div>'+
    (m.goals.length?'<ul>'+m.goals.slice(0,5).map(g=>'<li>'+esc(g)+'</li>').join('')+'</ul>':'<p>No agreed goal summary recorded.</p>')+(m.goals.length>5?'<p class="muted">'+(m.goals.length-5)+' more in Goals.</p>':'')+'</section>'+
-   '<section class="panel cov-next"><div class="cov-row"><h2>Next up</h2>'+button('training','Training & volume')+'</div><div><span class="eyebrow">NEXT WORKOUT</span><h3>'+esc(m.next?.title||'No pending workout')+'</h3><p>'+esc(m.next?(m.next.source_metadata?.flexible===true?'Flexible session':dateLabel(m.next.session_date)):'Open weekly plan for details.')+'</p></div><div class="cov-call"><span class="eyebrow">NEXT CALL</span><h3>'+esc(m.call?localStamp(m.call.scheduled_at,c):'No upcoming call recorded')+'</h3>'+button('support','Calls & notes')+'</div>'+
+   '<section class="panel cov-next"><div class="cov-row"><h2>Next up</h2>'+button('planner','Weekly plan')+'</div><div><span class="eyebrow">NEXT WORKOUT</span><h3>'+esc(m.next?.title||'No pending workout')+'</h3><p>'+esc(m.next?(m.next.source_metadata?.flexible===true?'Flexible session':dateLabel(m.next.session_date)):'Open weekly plan for details.')+'</p></div><div class="cov-call"><span class="eyebrow">NEXT CALL</span><h3>'+esc(m.call?localStamp(m.call.scheduled_at,c):'No upcoming call recorded')+'</h3>'+button('support','Calls & notes')+'</div>'+
    (m.recap?.body?'<details class="cov-recap"><summary>Latest call recap · '+esc(dateLabel(m.recap.title.slice(-10)))+'</summary>'+coachingTextMarkup(m.recap.body)+'</details>':'')+'</section></div></section>';
  }
  const openState=new Map();let arranging=false,observedHost=null,observer=null;
@@ -62,8 +62,8 @@
    const content=tools.querySelector('[data-cov-details]');
    // Move existing DOM nodes, including editors and listeners; do not recreate forms or write records.
    for(const node of [...host.children])if(node!==box&&node!==tools&&!node.matches('[data-cft],#cvCoach'))content.append(node);
-   const loom=host.querySelector(':scope > #cvCoach');if(loom&&loom.nextElementSibling!==box)box.before(loom);
-   const food=host.querySelector(':scope > [data-cft]');if(food&&box.nextElementSibling!==food)box.after(food);
+   const loom=host.querySelector(':scope > #cvCoach');if(loom&&box.nextElementSibling!==loom)box.after(loom);
+   const food=host.querySelector(':scope > [data-cft]');const after=loom||box;if(food&&after.nextElementSibling!==food)after.after(food);
    if(host.lastElementChild!==tools)host.append(tools);
   }finally{observer?.takeRecords();arranging=false;}
  }

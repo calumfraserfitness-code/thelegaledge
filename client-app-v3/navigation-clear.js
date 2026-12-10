@@ -1,7 +1,7 @@
 /* Names and destinations only. Existing authentication and onboarding gates remain in force. */
 function clearCoachNav(){
  const nav=document.querySelector('#coachNav');if(!nav)return;
- const names={dashboard:['⌂','Home'],clients:['◉','1-to-1 Clients'],firms:['▤','Corporate'],reviews:['✓','Check-ins']};
+ const names={dashboard:['⌂','Home'],clients:['◉','1-to-1 Clients'],reviews:['✓','Check-ins'],firms:['▤','Corporate']};
  for(const [key,[icon,label]] of Object.entries(names)){
   const b=nav.querySelector(`[data-coach-view="${key}"]`);if(b&&b.innerHTML!==`<span>${icon}</span>${label}`){b.innerHTML=`<span>${icon}</span>${label}`;b.title=label;b.dataset.clearName=label;}
  }
@@ -38,16 +38,25 @@ renderCoach=function(){
 };
 function clearWorkspaceTabs(){
  const tabs=$('#clientTabs');if(!tabs)return;
- const names={overview:'Summary',goals:'Goals & long-term plan',planner:'Weekly plan',training:'Training',nutrition:'Nutrition',checkins:'Check-ins',checkin:'Check-ins',progress:'Progress'};
+ const primary=[['overview','Summary'],['check-ins','Check-ins'],['training','Training'],['nutrition','Nutrition'],['planner','Weekly plan'],['goals','Goals & long-term plan']];
+ const secondary=[['progress','Progress'],['support','Calls & messages'],['connections','Health reports & devices'],['onboarding','Intake answers'],['legal','Agreement & consent'],['diagnostics','Bloods & genetics']];
+ const buttons=new Map([...tabs.querySelectorAll('[data-client-tab]')].map(button=>[button.dataset.clientTab,button]));
  let details=tabs.querySelector('.le-more-tabs');
  if(!details){details=document.createElement('details');details.className='le-more-tabs';details.innerHTML='<summary>Client details</summary><div></div>';tabs.append(details);}
- else details.querySelector('summary').textContent='Client details';
- const extras={onboarding:'Intake answers',legal:'Agreement & consent',diagnostics:'Bloods & genetics',support:'Calls & messages',connections:'Health reports & devices'};
- for(const b of [...tabs.querySelectorAll('[data-client-tab]')]){
-  const key=b.dataset.clientTab;
-  if(names[key]){b.textContent=names[key];if(key==='goals'&&b.parentElement!==tabs){const anchor=tabs.querySelector('[data-client-tab="overview"]');if(anchor)anchor.after(b);else tabs.prepend(b);}}
-  if(extras[key]){b.textContent=extras[key];details.lastElementChild.append(b);if(state.clientTab===key)details.open=true;}
- }
+ const summary=details.querySelector('summary');
+ if(summary.textContent!=='More client tools')summary.textContent='More client tools';
+ const place=(items,container,anchor)=>{
+  for(const [key,label] of [...items].reverse()){
+   const button=buttons.get(key);
+   if(!button)continue;
+   if(button.textContent!==label)button.textContent=label;
+   if(button.parentElement!==container||button.nextElementSibling!==anchor)container.insertBefore(button,anchor);
+   anchor=button;
+  }
+ };
+ place(secondary,details.lastElementChild,null);
+ place(primary,tabs,details);
+ if(secondary.some(([key])=>key===state.clientTab))details.open=true;
  tabs.classList.add('clear-client-tabs');
  const host=$('#coachMain');if(!host.querySelector('#clearAllClients')){const b=document.createElement('button');b.id='clearAllClients';b.className='btn ghost clear-back';b.textContent='Back to clients';b.onclick=()=>{state.client=null;if(state.coachView!=='dashboard')state.coachView='clients';renderCoach();};host.prepend(b);}
 }
