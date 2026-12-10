@@ -91,3 +91,10 @@
 .cft-table-scroll th,.cft-table-scroll td{border-bottom:1px solid #e2e4e7;padding:.7rem .5rem;vertical-align:top}
 .cft-table-scroll small{display:block;color:#697481;font-weight:400;font-size:.75rem;margin-top:.2rem}
 @media(max-width:520px){.cft-metrics{grid-template-columns:1fr}.cft-metric{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.25rem .6rem}.cft-metric strong{grid-column:2;grid-row:1/3}.cft-metric progress{grid-column:1/-1}}
+#coachAIMeals>h2{margin:0 0 12px}.ai-meal-notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:8px;margin:0 0 12px}
+.ai-meal-notes>div{padding:9px 11px;background:var(--soft,#f7f8fa);border-radius:8px;min-width:0}
+.ai-meal-notes dt{font-weight:650;font-size:.81rem}.ai-meal-notes dd{margin:4px 0 0;overflow-wrap:anywhere;font-size:.88rem}
+.ai-meal-details{margin:0 0 12px}.ai-meal-details summary{cursor:pointer;font-size:.87rem;font-weight:600}.ai-meal-details[open] summary{margin-bottom:8px}
+.ai-meal-targets{grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0 12px}
+.ai-meal-range{font-size:.85rem;color:var(--muted)}
+#aiMealGenerationStatus:empty{display:none}
