@@ -99,6 +99,6 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 
 const integrityToday=clientToday;
-clientToday=function(){integrityToday();if(!$('#clientMain .health-summary'))$('#clientMain').insertAdjacentHTML('beforeend',healthSummaryMarkup());};
+clientToday=function(){integrityToday();if(!$('#clientMain .health-summary'))$('#clientMain').insertAdjacentHTML('beforeend',healthSummaryMarkup({clientFacing:true}));};
 const integrityTargets=nutritionTargets;
 nutritionTargets=function(plan){let html=integrityTargets(plan);if(!finiteRecorded(state.client.nutrition_settings?.water_litres))html=html.replace(/<div><small>Water<\/small><strong>To agree<\/strong><\/div>/,'');return html;};

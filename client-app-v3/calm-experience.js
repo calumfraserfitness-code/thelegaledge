@@ -30,7 +30,8 @@ function calmLatestWeighIn(dailyRows){
  ];
  return entries.filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')&&Number.isFinite(Date.parse(r.date+'T12:00:00Z'))&&new Date(r.date+'T12:00:00Z').toISOString().slice(0,10)===r.date&&r.date<=today&&finiteRecorded(r.weight_kg)&&Number(r.weight_kg)>0).sort((a,b)=>b.date.localeCompare(a.date)||b.priority-a.priority)[0];
 }
-healthSummaryMarkup=function(){
+healthSummaryMarkup=function({clientFacing=false}={}){
+ if((clientFacing||state.role==='client')&&state.client?.show_client_health_summary===false)return '';
  const rows=recentHealthRows(7),latest=[...rows].sort((a,b)=>b.date.localeCompare(a.date))[0],reports=weeklyReports(),avg=k=>{const v=rows.filter(r=>finiteRecorded(r[k])).map(r=>Number(r[k]));return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;};
  const definitions=[['steps','average_steps','Steps',v=>Math.round(v).toLocaleString()],['sleep_minutes','sleep_hours','Sleep',v=>Math.floor(Math.round(v)/60)+'h '+(Math.round(v)%60)+'m'],['resting_heart_rate','resting_heart_rate','Resting heart rate',v=>Math.round(v)+' bpm']];
  const metrics=definitions.map(([daily,key,label,format])=>{const value=avg(daily),weekly=calmWeeklyMetric(reports,key);if(value!==null)return `<article><span>${label}</span><strong>${format(value)}</strong><small>Daily average · ${esc(fmt(rows[0]?.date))}</small>${calmSparkline(rows,daily,label)}</article>`;
@@ -50,7 +51,7 @@ clientToday=function(){calmClientToday();const host=$('#clientMain');host.classL
 };
 function calmConnectionsPaint(host){if(!host.isConnected)return;host.classList.add('calm-connections');const hero=host.querySelector('.hub-hero');if(hero){hero.querySelector('h1').textContent='Your health, in one place.';hero.querySelector('p').textContent='See the readings you share with your coach. Manage your phone or add a weekly report.';}
  const phone=host.querySelector('.hub-phone-start');if(phone){phone.querySelector('h2').textContent='iPhone & Apple Watch';phone.querySelector('p').textContent='Use a free Apple Shortcut to share approved Health readings on your chosen days.';phone.querySelector('.hub-phone-actions small').textContent='Free Apple Shortcuts · iPhone setup required · sharing is optional.';phone.querySelector('[data-hub-provider="apple_health"]').textContent='Set up phone sharing';}
- const recent=host.querySelector('.hub-recent');if(recent)recent.replaceWith(document.createRange().createContextualFragment(healthSummaryMarkup()));
+ const recent=host.querySelector('.hub-recent');if(recent)recent.replaceWith(document.createRange().createContextualFragment(healthSummaryMarkup({clientFacing:true})));
  const grid=host.querySelector('.hub-strength-only');if(grid){const heading=grid.previousElementSibling;if(heading?.classList.contains('hub-section-title'))heading.remove();const extra=document.createElement('details');extra.className='calm-more';extra.innerHTML='<summary>Garmin options</summary>';grid.replaceWith(extra);extra.append(grid);}
  const others=host.querySelector('.hub-other-apps summary');if(others)others.textContent='Other apps and connections';
  const foot=host.querySelector('.hub-footer');if(foot)foot.innerHTML='<p>Private to you and your coach. Individual health readings stay out of employer reports.</p>';
