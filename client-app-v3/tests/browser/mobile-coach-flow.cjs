@@ -56,8 +56,16 @@ async function routeApi(route,store){
   }
   if(method==='PATCH'){const selected=filterRows(rows,u);selected.forEach(row=>Object.assign(row,body));return answer(selected);}
   if(method==='DELETE'){const removed=filterRows(rows,u);store.tables[table]=rows.filter(row=>!removed.includes(row));return answer(removed);}
+  const rosterWeekFilter=table==='clients'&&u.searchParams.get('roster_weeks.week_start');
+  if(rosterWeekFilter)u.searchParams.delete('roster_weeks.week_start');
   let selected=filterRows(rows,u);if(role==='client'){
    if(table==='profiles')selected=selected.filter(p=>p.id===who);else if(table==='clients')selected=selected.filter(c=>c.profile_id===who);else if(table==='coach_review_briefs'||table.includes('reply_draft'))selected=[];else selected=selected.filter(r=>!r.client_id||r.client_id===ids.client);
+  }
+  if(rosterWeekFilter){
+   const embedded=new URL('http://localhost/');
+   embedded.searchParams.set('week_start',rosterWeekFilter);
+   selected=selected.map(row=>({...row,roster_weeks:filterRows(store.tables.program_weeks,embedded)
+    .filter(week=>week.client_id===row.id&&(role==='coach'||week.published))}));
   }
   const order=u.searchParams.get('order');if(order)for(const part of order.split(',').reverse()){const [key,dir]=part.split('.');selected.sort((a,b)=>String(a[key]??'').localeCompare(String(b[key]??''))*(dir==='desc'?-1:1));}
   const total=selected.length,offset=Number(u.searchParams.get('offset')||0),limit=Number(u.searchParams.get('limit')||10000);selected=selected.slice(offset,offset+limit);

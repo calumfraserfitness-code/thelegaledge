@@ -41,6 +41,7 @@ async function until(check,label){for(let n=0;n<200;n++){if(check())return;await
  await until(()=>w.legalEdgeRuntimeReady&&$('#loginForm')?.onsubmit,'ready login');
  $('#email').value='coach@fixture.invalid';$('#password').value='Synthetic-fixture-password-only';await $('#loginForm').onsubmit({preventDefault(){},submitter:$('#loginForm button[type=submit]')});
  await until(()=>$('#coachHomeFocus')&&$('#coachReliability'),'coach Home status');
+ assert.match($('#homeClientDirectory .client-roster-week')?.textContent||'',/^Week [45] · Published$/);
  await new Promise(resolve=>setTimeout(resolve,100));
  assert.equal(statusCalls,0);assert(!$('#coachReliability').open);assert($('#coachReliability').closest('.home-focus-tools'),'status is available inside Coach tools');assert(!$('.home-focus-tools').open);assert(!$('#homeClientDirectory').closest('details'));
  $('#coachReliability').open=true;await until(()=>$('#coachReliability').textContent.includes('15 weekly reports'),'loaded operational metadata');
