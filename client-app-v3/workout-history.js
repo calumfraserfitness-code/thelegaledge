@@ -371,7 +371,15 @@
   select.onchange=refresh;recovery.onchange=refresh;
  }
  document.addEventListener('toggle',event=>{const box=event.target;if(!box.matches?.('.wh-history[data-wh-owner]')||!box.open||box.dataset.whLoaded)return;const owner=[state.user?.id,state.role,state.client?.id].join(':');if(box.dataset.whOwner!==owner)return;box.dataset.whLoaded='true';const template=document.createElement('template');template.innerHTML=historyMarkup(true);const content=template.content.firstElementChild;if(content)box.replaceChildren(...content.childNodes);},true);
- const progress=progressDashboardMarkup;progressDashboardMarkup=function(){return progress()+clientVolumeMarkup()+historyMarkup();};
+ const progress=progressDashboardMarkup;progressDashboardMarkup=function(){return progress()+historyMarkup();};
+ if(typeof clientProgress==='function'){
+  const showProgress=clientProgress;
+  clientProgress=function(){
+   const result=showProgress();
+   $('#clientMain .wh-history')?.insertAdjacentHTML('beforebegin',clientVolumeMarkup());
+   return result;
+  };
+ }
  const training=clientTraining;
  clientTraining=function(){
   const result=training(),host=$('#clientMain');

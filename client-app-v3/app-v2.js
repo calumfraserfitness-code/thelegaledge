@@ -434,6 +434,10 @@ function renderClientWorkspace() {
     host.dataset.workspaceOwner=owner;host.dataset.workspaceClient=client.id;
   }
   const heading=host.querySelector('.page-head h1');if(heading&&heading.textContent!==client.display_name)heading.textContent=client.display_name;
+  const week=currentWeek(),weekLabel=host.querySelector('.page-head .eyebrow');
+  if(weekLabel)weekLabel.textContent=week?
+    `${week.week_number?`Week ${week.week_number}`:'Current week'} · ${fmt(week.week_start,{month:'short',day:'numeric'})} · ${week.published?'Published':'Draft'}`:
+    'CLIENT WORKSPACE';
   host.querySelectorAll('[data-client-tab]').forEach(button=>{const active=button.dataset.clientTab===state.clientTab;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
   $('#clientTabs').onclick=event=>{const button=event.target.closest('[data-client-tab]');if(!button||button.dataset.clientTab===state.clientTab)return;state.clientTab=button.dataset.clientTab;renderClientWorkspace();};
   $('#viewAsClient').onclick=()=>{$('#clientHello').textContent=client.display_name;$('#returnCoach').classList.remove('hidden');show('#clientApp');state.clientView='today';renderClient();};
