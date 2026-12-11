@@ -75,7 +75,30 @@
   const percent=comparable?Math.round((current.volume/previous.volume-1)*1000)/10:null;
   return '<p class="wh-volume-line"><strong>'+esc(totalLine(current,unit)||'No rep sets logged')+'</strong>'+
    (previous?.sets?' <span>Previous: '+esc(totalLine(previous,unit))+'</span>':'')+
-   (percent!==null?' <span>'+esc((percent>0?'+':'')+number(percent)+'% logged load volume')+'</span>':'')+'</p>';
+   (percent!==null?' <span class="wh-change '+(percent>0?'up':percent<0?'down':'neutral')+'">'+
+    esc((percent>0?'↑ +':percent<0?'↓ −':'')+number(Math.abs(percent))+'% load volume')+'</span>':'')+'</p>';
+ }
+ function clientVolumeMarkup(){
+  const {client,data}=state;
+  if(!client)return '';
+  const title='<section class="panel wh-baseline wh-client-volume" aria-labelledby="clientVolumeTitle"><h2 id="clientVolumeTitle">Workout volume</h2>';
+  const result=trainingBaseline(client,data);
+  if(!result?.latest)return title+'<p>Log your reps and weights to see your workout volume here.</p></section>';
+
+  const {latest,records,weekly}=result;
+  const unit=['lb','lbs'].includes(client.weight_unit)?'lb':'kg';
+  const workoutKey=session=>session.programme_day_id||nameKey(session.title);
+  const latestKey=workoutKey(latest.session);
+  const previous=latestKey?records.slice(1).find(record=>workoutKey(record.session)===latestKey):null;
+  return title+'<div class="wh-volume-tiles">'+
+   weekly.slice(0,2).map((week,index)=>'<div class="wh-volume-tile"><span>'+(index?'Last week':'This week so far')+
+    '</span><strong>'+esc(loadVolume(week.loaded?week.volume:null,unit))+'</strong><small>'+
+    esc(week.sets?number(week.sets)+' sets · '+number(week.reps)+' reps':'No strength sets logged')+'</small></div>').join('')+'</div>'+
+   '<h3>Latest logged lift · '+esc(latest.session.title||'Workout')+'</h3>'+
+   '<p class="wh-compare-date">'+esc(fmt(latest.date))+
+   (previous?' · Compared with the same workout on '+esc(fmt(previous.date)):'')+'</p>'+
+   volumeComparison(latest,previous,unit)+
+   '<p class="wh-intro">Volume adds weight × reps for logged weighted sets. Open Session history below to compare reps set by set.</p></section>';
  }
  function baselineMarkup(client,data){
   const result=trainingBaseline(client,data);
@@ -349,7 +372,29 @@
  }
  document.addEventListener('toggle',event=>{const box=event.target;if(!box.matches?.('.wh-history[data-wh-owner]')||!box.open||box.dataset.whLoaded)return;const owner=[state.user?.id,state.role,state.client?.id].join(':');if(box.dataset.whOwner!==owner)return;box.dataset.whLoaded='true';const template=document.createElement('template');template.innerHTML=historyMarkup(true);const content=template.content.firstElementChild;if(content)box.replaceChildren(...content.childNodes);},true);
  const progress=progressDashboardMarkup;progressDashboardMarkup=function(){return progress()+historyMarkup();};
- const training=clientTraining;clientTraining=function(){const result=training(),host=$('#clientMain');if(host&&state.client){host.querySelector('.wh-history')?.remove();const anchor=host.querySelector('.training-category-tabs');if(anchor)anchor.insertAdjacentHTML('afterend',historyMarkup());else host.insertAdjacentHTML('beforeend',historyMarkup());const selected=(state.data.sessions||[]).find(s=>s.id===state.selectedSessionId);const workout=host.querySelector('.workout');if(selected&&workout&&typeof exercisesForSession==='function')workout.insertAdjacentHTML('afterbegin','<details class="wh-lift-focus"><summary>Last results &amp; next targets</summary>'+focusMarkup(selected,exercisesForSession(selected))+'</details>');}return result;};
+ if(typeof clientProgress==='function'){
+  const showProgress=clientProgress;
+  clientProgress=function(){
+   const result=showProgress();
+   $('#clientMain .wh-history')?.insertAdjacentHTML('beforebegin',clientVolumeMarkup());
+   return result;
+  };
+ }
+ const training=clientTraining;
+ clientTraining=function(){
+  const result=training(),host=$('#clientMain');
+  if(!host||!state.client)return result;
+  host.querySelector('.wh-history')?.remove();
+  host.querySelector('.wh-client-volume')?.remove();
+  const anchor=host.querySelector('.training-category-tabs');
+  const summary=clientVolumeMarkup()+historyMarkup();
+  if(anchor)anchor.insertAdjacentHTML('afterend',summary);
+  else host.insertAdjacentHTML('beforeend',summary);
+  const selected=(state.data.sessions||[]).find(s=>s.id===state.selectedSessionId);
+  const workout=host.querySelector('.workout');
+  if(selected&&workout&&typeof exercisesForSession==='function')workout.insertAdjacentHTML('afterbegin','<details class="wh-lift-focus"><summary>Last results &amp; next targets</summary>'+focusMarkup(selected,exercisesForSession(selected))+'</details>');
+  return result;
+ };
  let programmeEditorFor=null;
  function arrangeCoachTraining(host){
   const client=state.client,owner=[state.user?.id,client.id].join(':');

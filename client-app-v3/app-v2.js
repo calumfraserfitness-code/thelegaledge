@@ -108,11 +108,26 @@ function displayWeight(kg, signed = false) {
 }
 
 function currentWeek() {
-  let start=iso(monday());
-  if(state.client?.id){
-    try{const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:state.client.timezone||'Europe/Dublin',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(p=>p.type!=='literal').map(p=>[p.type,p.value])),date=new Date(`${parts.year}-${parts.month}-${parts.day}T12:00:00Z`);date.setUTCDate(date.getUTCDate()-((date.getUTCDay()+6)%7));start=date.toISOString().slice(0,10);}catch{return null;}
+  return programmeWeekFor(state.client,state.data.weeks);
+}
+
+function programmeWeekFor(client,weeks,now=new Date()) {
+  let start;
+  try {
+    const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
+      timeZone:client?.id?(client.timezone||'Europe/Dublin'):undefined,year:'numeric',month:'2-digit',day:'2-digit'
+    }).formatToParts(now).filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
+    const date=new Date(`${parts.year}-${parts.month}-${parts.day}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate()-((date.getUTCDay()+6)%7));
+    start=date.toISOString().slice(0,10);
+  } catch {
+    return null;
   }
-  return state.data.weeks.find((week) => week.week_start===start&&(!week.client_id||week.client_id===state.client?.id)) || null;
+  return weeks?.find(week=>week.week_start===start&&(!week.client_id||week.client_id===client?.id))||null;
+}
+
+function programmeWeekLabel(week) {
+  return week?`${week.week_number?`Week ${week.week_number}`:'Current week'} · ${week.published?'Published':'Draft'}`:'No week scheduled';
 }
 
 function safeStepGoal(client = state.client) {
@@ -133,7 +148,12 @@ async function loadCoach() {
     for(let offset=0;;offset+=size){const page=await query(label,build().range(offset,offset+size-1));rows.push(...page);if(page.length<size)return rows;}
   }
   const account=state.user?.id;
-  const clients=await withinDeadline(allRows('Clients',()=>db.from('clients').select('*').eq('coach_id',account).order('start_date').order('id')),'Client list');
+  const mondayUtc=new Date();
+  mondayUtc.setUTCDate(mondayUtc.getUTCDate()-((mondayUtc.getUTCDay()+6)%7));
+  const weekStarts=[-7,0,7].map(offset=>new Date(+mondayUtc+offset*864e5).toISOString().slice(0,10));
+  const clients=await withinDeadline(allRows('Clients',()=>db.from('clients')
+    .select('*,roster_weeks:program_weeks!program_weeks_client_id_fkey(client_id,week_start,week_number,published)')
+    .in('roster_weeks.week_start',weekStarts).eq('coach_id',account).order('start_date').order('id')),'Client list');
   state.corporateMemberships=[];
   if(clients.length)query('Corporate memberships',db.from('firm_participants').select('client_id').in('client_id',clients.map(c=>c.id))).then(rows=>{if(state.user?.id===account&&state.role==='coach')state.corporateMemberships=rows;}).catch(()=>{});
   state.clients = clients.filter(c => c.source_system !== 'coach_health_test').map(normalizeClient);
@@ -206,6 +226,7 @@ async function loadClientData(clientId) {
   const recoveredExercises = programs.flatMap((program) => (program.days || []).flatMap((day) => day.exercises || []));
   const exerciseIndex = new Map([...recoveredExercises, ...exercises].map((exercise) => [exercise.id, exercise]));
   state.data = { weeks, programs, nutritionPlans, habits, habitLogs: [], steps, checkins, progress, onboarding, legal, diagnostics, files, mealAssignments, exerciseLogs, exerciseBank, mealBank, healthConnections, healthDaily, healthWorkouts, healthImports, reviewDrafts:roleAtStart==='coach'?(replyDraftRead.rows||[]).filter(row=>row.client_id===clientId&&row.coach_id===accountAtStart):[], reviewDraftsAvailable:roleAtStart==='coach'&&replyDraftRead.available===true, sessions, exercises: [...exerciseIndex.values()], nutritionDays, meals };
+  if(roleAtStart==='coach')state.client.roster_weeks=weeks;
   state.healthReportsStatus={clientId,accountId:accountAtStart,files:'ready',imports:'ready',daily:'ready'};
   return true;
 }
@@ -301,16 +322,21 @@ function clientHeader(kicker, heading, copy) {
   return `<div class="client-page-head"><span class="eyebrow">${esc(kicker)}</span><h1>${esc(heading)}</h1><p class="muted">${esc(copy)}</p></div>`;
 }
 
-function clientRows(clients, compact = false) {
+function clientRows(clients, compact = false, showWeeks = true) {
   if (!clients.length) return '<div class="empty">No clients in this view.</div>';
-  return clients.map((client) => `<button class="client-row" data-client-id="${client.id}">
+  const now=new Date();
+  return clients.map(client=>{
+    const weeks=state.preview?state.sampleClientData?.get(client.id)?.weeks:client.roster_weeks;
+    const week=showWeeks?programmeWeekFor(client,weeks,now):null;
+    return `<button class="client-row" data-client-id="${client.id}">
     <span class="avatar">${esc(client.display_name.split(' ').map((part) => part[0]).slice(0, 2).join(''))}</span>
-    <span><span class="name">${esc(client.display_name)}</span>${compact ? '' : `<span class="sub">${esc(title(client.status || 'active'))} · ${client.weight_unit === 'lbs' ? 'US / lb' : 'Ireland / kg'}</span>`}</span>
+    <span><span class="name">${esc(client.display_name)}</span>${showWeeks?`<span class="client-roster-week${week?.published?' published':week?' draft':''}">${esc(programmeWeekLabel(week))}</span>`:''}${compact ? '' : `<span class="sub">${esc(title(client.status || 'active'))} · ${client.weight_unit === 'lbs' ? 'US / lb' : 'Ireland / kg'}</span>`}</span>
     ${compact ? '' : `
     <span class="hide-mobile"><span class="sub">Daily steps</span>${safeStepGoal(client).toLocaleString()}</span>
     <span class="hide-mobile"><span class="sub">Goal</span>${client.track_weight === false ? 'Performance / health' : (client.goal_weight_kg ? `${Math.round(Number(client.goal_weight_kg) * (client.weight_unit === 'lbs' ? 2.20462 : 1))} ${client.weight_unit === 'lbs' ? 'lb' : 'kg'}` : 'Not set')}</span>`}
     <span class="status">Open</span>
-  </button>`).join('');
+  </button>`;
+  }).join('');
 }
 
 let clientWorkspaceOpenSequence=0;
@@ -368,7 +394,7 @@ function renderRoster() {
   const past = client => ['past','inactive','archived'].includes(client.status) || Boolean(client.archived_at);
   const current = clients.filter(client => !past(client));
   const historical = clients.filter(past);
-  $('#coachMain').innerHTML = pageHead('1-TO-1 COACHING', '1-to-1 Clients', '<input id="clientSearch" class="search" placeholder="Search your clients…"><button class="btn primary" data-add-client>+ Add client</button>') + `<section class="panel"><div class="panel-head"><div><h3>Current clients · ${current.length}</h3><p class="muted">Your personal coaching roster. Firm participants are managed in Corporate.</p></div></div>${clientRows(current)}</section>${historical.length ? `<details class="le-fold" id="pastClientRoster"><summary>Past clients · ${historical.length}</summary><section class="panel">${clientRows(historical)}</section></details>` : ''}`;
+  $('#coachMain').innerHTML = pageHead('1-TO-1 COACHING', '1-to-1 Clients', '<input id="clientSearch" class="search" placeholder="Search your clients…"><button class="btn primary" data-add-client>+ Add client</button>') + `<section class="panel"><div class="panel-head"><div><h3>Current clients · ${current.length}</h3><p class="muted">Your personal coaching roster. Firm participants are managed in Corporate.</p></div></div>${clientRows(current)}</section>${historical.length ? `<details class="le-fold" id="pastClientRoster"><summary>Past clients · ${historical.length}</summary><section class="panel">${clientRows(historical,false,false)}</section></details>` : ''}`;
   bindAddClient();
   bindClientRows();
   $('#clientSearch').oninput = (event) => {
@@ -434,6 +460,10 @@ function renderClientWorkspace() {
     host.dataset.workspaceOwner=owner;host.dataset.workspaceClient=client.id;
   }
   const heading=host.querySelector('.page-head h1');if(heading&&heading.textContent!==client.display_name)heading.textContent=client.display_name;
+  const week=currentWeek(),weekLabel=host.querySelector('.page-head .eyebrow');
+  if(weekLabel)weekLabel.textContent=week?
+    `${week.week_number?`Week ${week.week_number}`:'Current week'} · ${fmt(week.week_start,{month:'short',day:'numeric'})} · ${week.published?'Published':'Draft'}`:
+    'CLIENT WORKSPACE';
   host.querySelectorAll('[data-client-tab]').forEach(button=>{const active=button.dataset.clientTab===state.clientTab;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
   $('#clientTabs').onclick=event=>{const button=event.target.closest('[data-client-tab]');if(!button||button.dataset.clientTab===state.clientTab)return;state.clientTab=button.dataset.clientTab;renderClientWorkspace();};
   $('#viewAsClient').onclick=()=>{$('#clientHello').textContent=client.display_name;$('#returnCoach').classList.remove('hidden');show('#clientApp');state.clientView='today';renderClient();};
