@@ -223,6 +223,9 @@ async function loadClientData(clientId) {
     ]);
   }
   if (!currentLoad()) return false;
+  if (roleAtStart === 'client') {
+    sessions = sessions.filter(session => session.status !== 'skipped' || session.source_metadata?.coach_paused !== true);
+  }
   const recoveredExercises = programs.flatMap((program) => (program.days || []).flatMap((day) => day.exercises || []));
   const exerciseIndex = new Map([...recoveredExercises, ...exercises].map((exercise) => [exercise.id, exercise]));
   state.data = { weeks, programs, nutritionPlans, habits, habitLogs: [], steps, checkins, progress, onboarding, legal, diagnostics, files, mealAssignments, exerciseLogs, exerciseBank, mealBank, healthConnections, healthDaily, healthWorkouts, healthImports, reviewDrafts:roleAtStart==='coach'?(replyDraftRead.rows||[]).filter(row=>row.client_id===clientId&&row.coach_id===accountAtStart):[], reviewDraftsAvailable:roleAtStart==='coach'&&replyDraftRead.available===true, sessions, exercises: [...exerciseIndex.values()], nutritionDays, meals };
@@ -275,7 +278,7 @@ async function bootAccount() {
     const employerAccess = await query('Company access', db.from('firm_employer_access').select('organization_id,display_name').eq('user_id', user.id));
     if(employerAccess.length){state.role='employer';await renderEmployerPortal();return;}
     const client = await query('Client profile', db.from('clients').select('*').eq('profile_id', user.id).single());
-    state.client = { ...client, display_name: state.profile.full_name, daily_steps_goal: safeStepGoal(client) };
+    state.client = { ...client, display_name: state.profile.full_name, daily_steps_goal: client.daily_steps_goal === null ? null : safeStepGoal(client) };
     const [,pilotMembership] = await Promise.all([loadClientData(client.id),query('Pilot membership', db.from('firm_participants').select('id').eq('client_id', client.id).neq('status', 'withdrawn').limit(1))]);
     state.hasPilot = pilotMembership.length > 0;
     $('#clientHello').textContent = state.client.display_name;

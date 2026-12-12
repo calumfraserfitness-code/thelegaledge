@@ -101,6 +101,35 @@ async function tick(){await new Promise(r=>setTimeout(r,0));}
  run(`state.data.coachingGuidance.find(g=>g.client_id===state.client.id&&g.title==='Your food tracking routine').published=false;renderClient();`);
  assert(!doc.querySelector('.dn-meals [data-dn-log]'),'Other clients retain meal-plan first');
 
+ doc.querySelector('#dnSavedMeals').click();
+ doc.querySelector('#dnNewSavedMeal').click();
+ const mealForm=doc.querySelector('#dnSavedMealForm');
+ mealForm.elements.name.value='Chicken Caesar salad';
+ mealForm.elements.preparation.value='Chicken, lettuce, dressing and croutons';
+ mealForm.dispatchEvent(new dom.window.Event('submit',{cancelable:true}));
+ await tick();
+ assert.match(doc.querySelector('[role=dialog]').textContent,/Chicken Caesar salad/);
+ doc.querySelector('[data-dn-log-saved]').click();
+ await tick();
+ const loggedMeal=[...doc.querySelectorAll('.dn-log-row')].find(row=>row.textContent.includes('Chicken Caesar salad'));
+ assert(loggedMeal?.classList.contains('dn-eaten'),'Saved meals can be logged without changing the assigned plan');
+ assert.match(loggedMeal.textContent,/Not supplied/,'Unknown nutrition stays unknown');
+ assert.doesNotMatch(doc.querySelector('.dn-meals').textContent,/Chicken Caesar salad/);
+ doc.querySelector('#dnSavedMeals').click();
+ doc.querySelector('[data-dn-edit-saved]').click();
+ const editMeal=doc.querySelector('#dnSavedMealForm');
+ assert.equal(editMeal.elements.preparation.value,'Chicken, lettuce, dressing and croutons');
+ editMeal.elements.name.value='Chicken salad';
+ editMeal.dispatchEvent(new dom.window.Event('submit',{cancelable:true}));
+ await tick();
+ assert.match(doc.querySelector('[role=dialog]').textContent,/Chicken salad/);
+ assert.match(doc.querySelector('.dn-log-rows').textContent,/Chicken Caesar salad/,'Edits preserve earlier food logs');
+ doc.querySelector('[data-dn-remove-saved]').click();
+ await tick();
+ assert(!doc.querySelector('[data-dn-log-saved]'));
+ doc.querySelector('#dnClose').click();
+ [...doc.querySelectorAll('.dn-log-row')].find(row=>row.textContent.includes('Chicken Caesar salad')).querySelector('[data-dn-log]').click();
+ await tick();
 
  doc.querySelector('#dnLibrary').click();assert(doc.querySelector('[role=dialog]').textContent.includes('Turkey rice bowl'),'Assigned optional recipes are selectable');doc.querySelector('[data-dn-filter="Breakfast"]').click();assert(!doc.querySelector('[role=dialog]').textContent.includes('Turkey rice bowl'),'Main meals never enter breakfast');doc.querySelector('[data-dn-filter="Dinner"]').click();assert(doc.querySelector('[role=dialog]').textContent.includes('Turkey rice bowl'),'Optional mains stay available for dinner');doc.querySelector('#dnClose').click();
  run(`state.data.mealAssignments.push(...[{id:'fruit-a',name:'Greek Yogurt Bowl · strawberries',calories:400,protein_g:30,carbs_g:45,fat_g:12,ingredients:[{name:'Strawberries',quantity:100,unit:'g'}]},{id:'fruit-b',name:'Greek Yogurt Bowl · banana',calories:420,protein_g:32,carbs_g:48,fat_g:13,ingredients:[{name:'Banana',quantity:80,unit:'g'}]}].map(meal=>({id:meal.id,client_id:state.client.id,nutrition_plan_id:null,historical:false,meal:{...meal,meal_type:'Breakfast'}})));`);
