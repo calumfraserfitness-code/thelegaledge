@@ -18,8 +18,9 @@ function setup(){
 (async()=>{
  let h=setup();h.w.clientToday();
  const homeCard=h.w.document.querySelector('[data-weighin-routine="today"]'),homeForm=homeCard.querySelector('form');
- assert(homeForm.hidden,'The form stays folded on initial load');
- homeCard.querySelector('[data-weighin-log]').click();assert(!homeForm.hidden);assert.equal(h.w.document.activeElement,homeForm.elements.weight_display);assert.equal(h.routes(),0,'Today opens the form inline');
+ assert(!homeForm.hidden,'Today opens with the weight form visible');
+ assert(!homeCard.querySelector('[data-weighin-log]'),'No extra action gate before entering weight');
+ assert.equal(h.routes(),0,'Today keeps the form inline');
  h.plan.count=1;homeForm.elements.weight_display.value='79.4';h.w.WeighInRoutine.mount();
  assert(homeCard.textContent.includes('1 / 3 minimum'));assert.equal(homeForm.elements.weight_display.value,'79.4');
  h.state.client.track_weight=false;h.w.WeighInRoutine.mount();assert(!h.w.document.querySelector('[data-weighin-routine]'));

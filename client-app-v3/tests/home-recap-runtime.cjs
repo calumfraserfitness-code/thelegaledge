@@ -47,12 +47,16 @@ async function until(check,label){for(let n=0;n<200;n++){if(check())return;await
  assert(!$('#clientWeeklyRecap'),'Recap stays in Coach');
  const card=$('#personalCoachingHome [data-weighin-routine="today"]'),form=$('#todayProgressForm');
  assert.match(card.textContent,/0 \/ 3 minimum/);
- assert(form.hidden);
- card.querySelector('[data-weighin-log]').click();
- assert(!form.hidden);
+ assert(!form.hidden,'The weight field is visible without opening another control');
+ assert.equal(card.closest('[data-pch-weigh-in]').previousElementSibling.className,'pch-heading');
+ const waistDetails=form.querySelector('details');
+ assert(!waistDetails.open,'The optional waist field starts folded');
+ assert.match(form.querySelector('button').textContent,/Save weigh-in/);
+ form.elements.weight_display.focus();
  assert.equal(w.document.activeElement,form.elements.weight_display);
  assert.match(form.textContent,/Weight \(kg\).*Waist \(cm\)/s);
  form.elements.weight_display.value='79.5';
+ waistDetails.open=true;
  form.elements.waist_cm.value='83';
  const submit=()=>form.onsubmit({preventDefault(){},target:form,submitter:form.querySelector('button[type=submit]')});
  await submit();await until(()=>form.querySelector('[data-progress-save-status]')?.textContent.includes('Not saved'),'injected failure retained on Today');
@@ -60,6 +64,7 @@ async function until(check,label){for(let n=0;n<200;n++){if(check())return;await
  assert.match(card.textContent,/0 \/ 3 minimum/);
  await submit();await until(()=>store.tables.progress_entries[0]?.weight_kg===79.5,'native progress save from Today');
  assert.match(card.textContent,/1 \/ 3 minimum/);
+ assert.match(card.querySelector('[data-weighin-today]').textContent,/Today’s weight is logged/);
  assert.match(form.querySelector('[data-progress-save-status]').textContent,/Progress saved/);
  assert.equal(store.tables.progress_entries[0].waist_cm,83);
  assert.equal(form.elements.weight_display.value,'');

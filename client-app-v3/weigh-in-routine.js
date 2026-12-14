@@ -42,26 +42,25 @@
    card.className='panel weighin-routine';
    card.dataset.weighinRoutine='today';
    card.dataset.owner=key;
-   card.setAttribute('aria-label','Your weekly weigh-in routine');
-   card.innerHTML='<div data-weighin-summary></div>'+
-    '<button type="button" class="btn ghost small" data-weighin-log aria-controls="todayProgressForm" aria-expanded="false">Log a weigh-in</button>'+
-    '<form id="todayProgressForm" class="checkin-form" hidden><div class="panel-head wide"><h3>Log progress</h3></div>'+
-    clientProgressFields()+'<button type="submit" class="btn primary wide">Save progress</button></form>';
-   const button=card.querySelector('[data-weighin-log]'),form=card.querySelector('form');
+   card.setAttribute('aria-label','Log your weight');
+   card.innerHTML='<div class="wir-today-heading"><h2>Log your weight</h2><p data-weighin-today></p></div>'+
+    '<form id="todayProgressForm" class="checkin-form">'+clientProgressFields()+
+    '<button type="submit" class="btn primary">Save weigh-in</button>'+
+    '<details class="wide"><summary>Add waist measurement</summary></details></form>'+
+    '<details class="wir-today-routine"><summary data-weighin-count></summary><div data-weighin-summary></div></details>';
+   const form=card.querySelector('form');
    const active=()=>card.isConnected&&owner()===key&&state.clientView==='today'&&clientSurface();
-   button.onclick=()=>{
-    if(!active()||form.dataset.saving==='true')return;
-    form.hidden=!form.hidden;
-    button.setAttribute('aria-expanded',String(!form.hidden));
-    button.textContent=form.hidden?'Log a weigh-in':'Hide weigh-in form';
-    if(!form.hidden)focusWeight(card);
-   };
+   const waist=form.elements.waist_cm, optional=form.querySelector('details');
+   optional.append(waist.closest('label')||waist);
+   waist.addEventListener('invalid',()=>{optional.open=true;});
    form.onsubmit=event=>{if(active())return submitProgress(event);event.preventDefault();};
    slot.append(card);
   }
   const signature=JSON.stringify(plan);
   if(card.dataset.signature===signature)return;
   card.dataset.signature=signature;
+  card.querySelector('[data-weighin-today]').textContent=plan.recordedDays.includes(plan.today)?'Today’s weight is logged. You can update it below.':'';
+  card.querySelector('[data-weighin-count]').textContent=plan.count+' / '+plan.target+' weigh-ins this week';
   card.querySelector('[data-weighin-summary]').innerHTML=markup(plan,'today');
  }
  function clientMount(plan){

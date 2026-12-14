@@ -127,7 +127,7 @@
    .filter(({meal})=>String(meal?.name||'').trim()).slice(0,3);
   const dateLabel=fmt(home.date,{weekday:'long',day:'numeric',month:'long'});
   root.innerHTML='<header class="pch-heading"><p>'+esc(dateLabel)+'</p><h1>'+esc(name?'Hi, '+name:'Today')+'</h1></header>'+
-   '<div data-pch-video hidden></div>'+coachingMarkup(home,client)+'<div class="pch-plan">'+
+   '<div data-pch-weigh-in hidden></div><div data-pch-video hidden></div>'+coachingMarkup(home,client)+'<div class="pch-plan">'+
    '<section class="panel pch-next"><p class="eyebrow">'+(home.start?'YOUR FIRST WEEK':action.route==='training'?'NEXT SESSION':action.route==='checkin'?'WEEKLY CHECK-IN':'THIS WEEK')+'</p><h2>'+esc(action.title)+'</h2>'+
    (home.count?'<p class="pch-completion"><strong>'+home.completed+' of '+home.count+'</strong> planned sessions complete</p><progress value="'+home.completed+'" max="'+home.count+'" aria-label="Planned sessions complete"></progress>':'')+
    (window.FlexibleCompletion?.recentSessionsMarkup?.(client,state.data,1)||'')+
@@ -135,7 +135,7 @@
    '<button type="button" class="btn ghost pch-week-link" data-pch-planner>Weekly planner</button>'+
    (home.dueLabel?'<p class="pch-due">Check-in due '+esc(home.dueLabel)+'</p>':'')+'</section>'+
    (meals.length?'<section class="panel pch-meals"><h2>'+(home.start?'First day’s meals':'Today’s meals')+'</h2><ul>'+meals.map(({meal,key})=>'<li><button type="button" class="pch-meal-link" data-pch-meals="'+esc(key||'')+'">'+esc(meal.name)+' <span aria-hidden="true">›</span></button></li>').join('')+
-    '</ul><button type="button" class="btn ghost" data-pch-meals>View meals & portions</button></section>':'')+'</div>'+'<div data-pch-weigh-in hidden></div>';
+    '</ul><button type="button" class="btn ghost" data-pch-meals>View meals & portions</button></section>':'')+'</div>';
   host.replaceChildren(root);
   const active=()=>root.isConnected&&eligible()&&state.client===client&&state.user?.id===user&&state.role===role;
   root.querySelector('[data-pch-next]').onclick=()=>{

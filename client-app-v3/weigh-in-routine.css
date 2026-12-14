@@ -2,12 +2,14 @@
 
 [data-pch-weigh-in]>.weighin-routine{margin:0;border-radius:1rem}
 [data-weighin-summary]>p{font-size:14px;line-height:1.6;margin:4px 0 12px}
-[data-weighin-routine="today"]>[data-weighin-log]{min-height:44px;margin-top:.75rem}
-#todayProgressForm{margin-top:1rem;padding-top:1rem;border-top:1px solid #dce3e9}
-#todayProgressForm[hidden]{display:none}
-#todayProgressForm .panel-head h3{margin:0}
+.wir-today-heading h2{margin:0;font-size:1.125rem}
+.wir-today-heading p{margin:.25rem 0 0;font-size:.875rem}
+.wir-today-heading p:empty{display:none}
+#todayProgressForm{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.625rem;margin-top:.625rem}
 #todayProgressForm input,#todayProgressForm button{min-height:44px}
-@media(max-width:480px){
- [data-weighin-routine="today"]>[data-weighin-log]{width:100%}
- #todayProgressForm{grid-template-columns:1fr}
-}
+#todayProgressForm input{width:100%;font-size:1rem}
+#todayProgressForm details[open] .field{margin-top:.5rem}
+.wir-today-routine{margin-top:.5rem}
+.wir-today-routine[open]>[data-weighin-summary]{margin-top:.75rem}
+#todayProgressForm summary,.wir-today-routine summary{cursor:pointer;font-size:.875rem}
+@media(max-width:360px){#todayProgressForm{grid-template-columns:minmax(0,1fr)}}
