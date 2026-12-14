@@ -98,3 +98,14 @@
 .ai-meal-targets{grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0 12px}
 .ai-meal-range{font-size:.85rem;color:var(--muted)}
 #aiMealGenerationStatus:empty{display:none}
+
+.dn-meal-entry{display:grid;gap:.75rem}
+.dn-meal-entry>button{justify-self:start;min-height:44px}
+.dn-meal-entry input,.dn-meal-entry textarea,.dn-meal-entry select{font-size:1rem}
+.dn-meal-details{border:1px solid #dce5ef;border-radius:.7rem;padding:.7rem .8rem}
+.dn-meal-details>summary{cursor:pointer;font-weight:650;line-height:1.5}
+.dn-meal-details>summary small{font-weight:400;color:#536579}
+.dn-meal-details[open]>label,.dn-meal-details[open]>.dn-quick-grid{margin-top:.65rem}
+.dn-quick-saved{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1rem;border-top:1px solid #dce5ef;padding-top:.85rem}
+.dn-quick-saved h3{margin:0;width:100%;font-size:.95rem}
+@media(max-width:480px){.dn-meal-entry>.btn.primary{width:100%}}

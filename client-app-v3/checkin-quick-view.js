@@ -18,8 +18,8 @@
  }
  function goalPanel(goals,client){
   if(!goals.summary&&!goals.targets.length&&!goals.recap)return null;
-  const box=document.createElement('section');box.className='checkin-goals';
-  box.innerHTML='<h2>Your agreed goals</h2>'+(goals.summary?'<p>'+esc(goals.summary)+'</p>':'')+
+  const box=document.createElement('details');box.className='checkin-goals';
+  box.innerHTML='<summary>Review your agreed goals</summary>'+(goals.summary?'<p class="cw-lines">'+esc(goals.summary)+'</p>':'')+
    (goals.targets.length?'<ul>'+goals.targets.map(g=>'<li>'+esc(targetText(g,client))+'</li>').join('')+'</ul>':'')+
    (goals.recap?'<details><summary>Latest agreed call recap · '+esc(fmt(goals.recap.title.slice(13)))+'</summary><p class="cw-lines">'+esc(goals.recap.body)+'</p></details>':'');
   return box;
@@ -28,18 +28,25 @@
   const section=document.createElement('section');section.className='checkin-progress-metrics';
   const week=(state.data.weeks||[]).find(w=>w.published&&w.week_start===period&&(!w.client_id||w.client_id===client.id));
   const lifts=(state.data.sessions||[]).filter(s=>week&&s.week_id===week.id&&(!s.client_id||s.client_id===client.id)&&
-   ['weights','resistance'].includes(s.training_type)&&s.source_metadata?.optional!==true);
+   ['weights','resistance'].includes(s.training_type)&&!['skipped','cancelled'].includes(s.status)&&s.source_metadata?.optional!==true);
   const recorded=lifts.filter(s=>s.status==='completed').length;
   section.innerHTML='<h2>Progress this week</h2><div class="checkin-counts">'+
-   '<label>Strength sessions completed<input name="strength_sessions_completed" type="number" min="0" max="28" step="1" inputmode="numeric" required>'+
-   (lifts.length?'<small>'+recorded+' logged · '+lifts.length+' assigned. Include any you did outside the app.</small>':'<small>Include any sessions you did outside the app.</small>')+'</label>'+
-   '<label>Days you broadly followed your food plan<input name="nutrition_days_on_plan" type="number" min="0" max="7" step="1" inputmode="numeric" required><small>Out of 7. An estimate is fine'+(window.DailyNutritionAccess?.trackingEnabled?.()?' — use your food records if helpful.':' — no daily food logs needed.')+'</small></label></div>';
+   '<label>Strength sessions done<input name="strength_sessions_completed" type="number" min="0" max="28" step="1" inputmode="numeric" required>'+
+   (lifts.length?'<small>'+recorded+' logged · '+lifts.length+' assigned. Count sessions outside the app too.</small>':'<small>Count sessions outside the app too.</small>')+'</label>'+
+   '<label>Days on your food plan<input name="nutrition_days_on_plan" type="number" min="0" max="7" step="1" inputmode="numeric" required><small>Out of 7. An estimate is fine.</small></label></div>';
   const previous=(state.data.checkins||[]).filter(r=>r.client_id===client.id&&r.period_start<period)
    .sort((a,b)=>b.period_start.localeCompare(a.period_start))[0];
   const values=previous?.original_answers||{};
   const last=[['Strength sessions completed','strength sessions'],['Days following the food plan','days on the food plan']]
    .filter(([k])=>finiteRecorded(values[k])).map(([k,label])=>Number(values[k])+' '+label);
   if(last.length)section.insertAdjacentHTML('beforeend','<small>Last check-in ('+esc(fmt(previous.period_start))+') · '+esc(last.join(' · '))+'</small>');
+  return section;
+ }
+ function checkinSection(label,open=false){
+  const section=document.createElement('details');
+  section.className='checkin-step';
+  section.open=open;
+  section.innerHTML='<summary>'+esc(label)+'</summary><div class="checkin-step-body"></div>';
   return section;
  }
  function mount(){
@@ -68,6 +75,9 @@
   }
   const main=document.createElement('section');
   main.className='checkin-main';
+  const progress=checkinSection('Weight, training & food',true), recoveryStep=checkinSection('Energy, sleep & stress'), notes=checkinSection('Tell Calum how it went');
+  const progressBody=progress.lastElementChild, notesBody=notes.lastElementChild;
+  main.append(progress,recoveryStep,notes);
   if(client.track_weight!==false){
    const weighIn=document.createElement('section');
    weighIn.className='checkin-weigh-in';
@@ -79,16 +89,17 @@
    skipped.addEventListener('change',syncWeight);
    form.addEventListener('checkin-draft-restored',syncWeight);
    syncWeight();
-   main.append(weighIn);
+   progressBody.append(weighIn);
   }
   const goals=goalContext(client,state.data,period),agreed=goalPanel(goals,client);
+  progressBody.append(progressPanel(period,client));
   if(agreed)main.append(agreed);
-  main.append(progressPanel(period,client));
   form.checkinGoalSnapshot=[goals.summary,...goals.targets.map(g=>targetText(g,client))].filter(Boolean).join(' · ').slice(0,2000);
 
-  main.insertAdjacentHTML('beforeend',
-   '<section class="checkin-reflection" aria-label="Training and food notes"><label>What improved in training, and what held you back?<textarea name="challenges" rows="2" maxlength="1200" required placeholder="Name a lift, session or rep improvement, or tell me what stopped you training."></textarea></label>'+
-   '<label>What helped or got in the way with food?<textarea name="food_summary" rows="2" maxlength="1200" required placeholder="Tell me where meals went to plan or what made it difficult."></textarea></label></section>');
+  notesBody.innerHTML=
+   '<label>How did training go?<textarea name="challenges" rows="2" maxlength="1200" required></textarea></label>'+
+   '<label>How did food go?<textarea name="food_summary" rows="2" maxlength="1200" required></textarea></label>'+
+   '<label>What’s your next step, or where can I help?<textarea name="next_week_availability" rows="2" maxlength="1200" required></textarea></label>';
   const recovery=document.createElement('fieldset');
   recovery.className='checkin-recovery';
   recovery.innerHTML='<legend>Recovery</legend>';
@@ -96,8 +107,19 @@
    const score=form.querySelector('[name="'+name+'"]')?.closest('fieldset');
    if(score){score.querySelector('input').required=true;recovery.append(score);}
   }
-  main.append(recovery);
-  main.insertAdjacentHTML('beforeend','<section class="checkin-next-week"><h2>Next week</h2><label>What’s your next step, and where can I help?<textarea name="next_week_availability" rows="2" maxlength="1200" required placeholder="Name one action and when you’ll do it. Include any help you need."></textarea></label></section>');
+  recoveryStep.lastElementChild.append(recovery);
+  for(const [section,next] of [[progress,recoveryStep],[recoveryStep,notes]]){
+   section.lastElementChild.insertAdjacentHTML('beforeend','<button type="button" class="btn ghost checkin-continue">Continue</button>');
+   section.querySelector('.checkin-continue').onclick=()=>{
+    const invalid=[...section.querySelectorAll('input,textarea')].find(field=>!field.validity.valid);
+    if(invalid){invalid.reportValidity();return;}
+    section.open=false;next.open=true;next.querySelector('summary').focus();
+   };
+  }
+  form.addEventListener('invalid',event=>{
+   const section=event.target.closest('.checkin-step');
+   if(section)section.open=true;
+  },true);
   stages[0].before(main);
   const picker=document.querySelector('#checkinWeekChoice');
   if(picker&&heading){

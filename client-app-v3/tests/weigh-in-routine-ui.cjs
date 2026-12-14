@@ -10,7 +10,7 @@ function setup(){
  function checkin(){w.document.querySelector('#clientMain').innerHTML='<form id="checkinForm"><p id="checkinWeightHelp">Latest saved weigh-in</p><input name="weight_display"><textarea name="support_needed"></textarea></form>';}
  function coachOverview(){w.document.querySelector('#clientWorkspaceBody').innerHTML='<section class="client-saved-summary">Latest weight</section><form><textarea name="coach_notes">My draft</textarea></form>';}
  function coachProgress(){w.document.querySelector('#clientWorkspaceBody').innerHTML='<section class="data-entry-panel"><form id="coachProgressForm"><input name="weight_display"><button>Save progress</button></form></section>';}
- Object.assign(w,{state,clientProgressFields:()=>'<input name="weight_display"><input name="waist_cm">',esc:s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),fmt:s=>s,matchMedia:()=>({matches:true}),WeighInRoutineModel:{plan:c=>c.track_weight===false?null:plan},clientToday:today,clientProgress:progress,clientCheckin:checkin,coachOverview,coachProgress,renderClient(){routes++;({today:w.clientToday,progress:w.clientProgress,checkin:w.clientCheckin}[state.clientView]||(()=>{}))();},renderClientWorkspace(){coachRoutes++;(state.clientTab==='progress'?w.coachProgress:w.coachOverview)();}});
+ Object.assign(w,{state,clientProgressFields:()=>'<input name="weight_display">',esc:s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),fmt:s=>s,matchMedia:()=>({matches:true}),WeighInRoutineModel:{plan:c=>c.track_weight===false?null:plan},clientToday:today,clientProgress:progress,clientCheckin:checkin,coachOverview,coachProgress,renderClient(){routes++;({today:w.clientToday,progress:w.clientProgress,checkin:w.clientCheckin}[state.clientView]||(()=>{}))();},renderClientWorkspace(){coachRoutes++;(state.clientTab==='progress'?w.coachProgress:w.coachOverview)();}});
  w.HTMLElement.prototype.scrollIntoView=function(){};
  vm.runInContext(fs.readFileSync(__dirname+'/../weigh-in-routine.js','utf8'),dom.getInternalVMContext());
  return {dom,w,state,plan,routes:()=>routes,coachRoutes:()=>coachRoutes,playerClicks:()=>playerClicks};
@@ -20,6 +20,7 @@ function setup(){
  const homeCard=h.w.document.querySelector('[data-weighin-routine="today"]'),homeForm=homeCard.querySelector('form');
  assert(!homeForm.hidden,'Today opens with the weight form visible');
  assert(!homeCard.querySelector('[data-weighin-log]'),'No extra action gate before entering weight');
+ assert(!homeForm.elements.waist_cm);
  assert.equal(h.routes(),0,'Today keeps the form inline');
  h.plan.count=1;homeForm.elements.weight_display.value='79.4';h.w.WeighInRoutine.mount();
  assert(homeCard.textContent.includes('1 / 3 minimum'));assert.equal(homeForm.elements.weight_display.value,'79.4');

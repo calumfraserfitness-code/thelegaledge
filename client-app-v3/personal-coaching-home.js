@@ -37,7 +37,8 @@
   const targets=owned(data.coachingGoals,client).filter(g=>g.status==='active');
   const upcoming=owned(data.coachingCalls,client).filter(c=>c.status==='scheduled'&&Date.parse(c.scheduled_at)>=+now)
    .sort((a,b)=>Date.parse(a.scheduled_at)-Date.parse(b.scheduled_at))[0];
-  return {date,action,start,mealDate,menu,count:counted.length,completed:counted.filter(complete).length,dueLabel,goal,targets,upcoming};
+  const deload=week&&/^(deload|lighter) week\b/i.test(week.title||'')?String(week.coach_note||'').trim():'';
+  return {date,action,start,mealDate,menu,count:counted.length,completed:counted.filter(complete).length,dueLabel,goal,targets,upcoming,deload};
  }
  function nextAgreedAction(client,data,rows,today){
   const cutoff=new Date(Date.parse(today+'T12:00:00Z')-13*864e5).toISOString().slice(0,10);
@@ -127,6 +128,7 @@
    .filter(({meal})=>String(meal?.name||'').trim()).slice(0,3);
   const dateLabel=fmt(home.date,{weekday:'long',day:'numeric',month:'long'});
   root.innerHTML='<header class="pch-heading"><p>'+esc(dateLabel)+'</p><h1>'+esc(name?'Hi, '+name:'Today')+'</h1></header>'+
+   (home.deload?'<section class="panel pch-deload"><h2>Deload week</h2>'+coachingTextMarkup(home.deload)+'</section>':'')+
    '<div data-pch-weigh-in hidden></div><div data-pch-video hidden></div>'+coachingMarkup(home,client)+'<div class="pch-plan">'+
    '<section class="panel pch-next"><p class="eyebrow">'+(home.start?'YOUR FIRST WEEK':action.route==='training'?'NEXT SESSION':action.route==='checkin'?'WEEKLY CHECK-IN':'THIS WEEK')+'</p><h2>'+esc(action.title)+'</h2>'+
    (home.count?'<p class="pch-completion"><strong>'+home.completed+' of '+home.count+'</strong> planned sessions complete</p><progress value="'+home.completed+'" max="'+home.count+'" aria-label="Planned sessions complete"></progress>':'')+

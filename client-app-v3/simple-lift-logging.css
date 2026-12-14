@@ -8,3 +8,7 @@
 .cardio-essentials{display:grid;gap:.65rem;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:end}
 .cardio-essentials input{min-height:44px;font-size:1rem}
 @media(max-width:440px){.cardio-essentials{grid-template-columns:1fr}.simple-lift-log>button,.cardio-entry-form>button{width:100%}}
+.simple-lift-log .lift-set-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap}
+.simple-lift-log .lift-target{border-radius:1rem;background:#e6eef7;color:#224767;padding:.28rem .65rem;font-weight:700;font-size:.81rem}
+.simple-lift-log .last-set{font-size:.82rem;color:#526174}
+.simple-lift-log .lift-load-cue{margin:.5rem 0;padding:.6rem .75rem;border-radius:.55rem;background:#faf3e6;color:#604714;font-size:.88rem;font-weight:650}

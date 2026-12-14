@@ -70,7 +70,7 @@ async function tick(){await new Promise(r=>setTimeout(r,0));}
  assert(run('simpleTrainingEnabled()'));
  assert(doc.querySelector('#dnQuickLog').closest('.dn-tracking-panel'),'Prominent daily tracker uses existing food-entry path');
  assert(doc.querySelector('.dn-tracking-panel').compareDocumentPosition(doc.querySelector('.dn-meals'))&dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
- assert.equal(doc.querySelector('#dnQuickLog').textContent,'Log food');
+ assert.equal(doc.querySelector('#dnQuickLog').textContent,'Log a meal');
  run(`state.data.coachingGuidance.push({client_id:'peer',published:true,category:'meal_example',title:'Nutrition display preference · visual portions'});renderClient();`);
  assert(doc.querySelector('.dn-intake'),'Peer preference must not affect the current client');
  run(`state.data.coachingGuidance.push({client_id:state.client.id,published:true,category:'meal_example',title:'Nutrition display preference · visual portions'});renderClient();`);
@@ -105,6 +105,7 @@ async function tick(){await new Promise(r=>setTimeout(r,0));}
  doc.querySelector('#dnNewSavedMeal').click();
  const mealForm=doc.querySelector('#dnSavedMealForm');
  mealForm.elements.name.value='Chicken Caesar salad';
+ assert(!mealForm.querySelector('details').open);
  mealForm.elements.preparation.value='Chicken, lettuce, dressing and croutons';
  mealForm.dispatchEvent(new dom.window.Event('submit',{cancelable:true}));
  await tick();
@@ -219,6 +220,17 @@ async function tick(){await new Promise(r=>setTimeout(r,0));}
  failSave=false;doc.querySelector('[data-dn-log]').click();await tick();assert.equal(tables.client_food_entries.length,1);
  run(`state.client.id='switch-away';renderClient();`);await tick();
  run(`state.client.id='other';renderClient();`);await tick();await tick();assert.equal(doc.querySelectorAll('.dn-eaten').length,1,'Saved log reloaded from backend');
+ doc.querySelector('#dnQuickLog').click();
+ let simpleMeal=doc.querySelector('#dnQuickForm');
+ assert(!simpleMeal.querySelector('details').open,'Meal details start collapsed');
+ assert.deepEqual([...simpleMeal.querySelectorAll('[required]')].map(field=>field.name),['name']);
+ simpleMeal.elements.name.value='Soup and bread';
+ failSave=true;simpleMeal.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));await tick();
+ simpleMeal=doc.querySelector('#dnQuickForm');
+ assert.equal(simpleMeal.elements.name.value,'Soup and bread','Failed quick log retains the name for retry');
+ failSave=false;simpleMeal.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));await tick();
+ const ownMeal=tables.client_food_entries.find(row=>row.meal_snapshot.name==='Soup and bread');
+ assert.equal(ownMeal.meal_snapshot.calories,null,'Name-only food is saved without a guessed calorie value');
  const today=run('localCoachingDate()'),clientId=run('state.client.id');
  tables.client_food_entries.push({client_id:clientId,entry_date:'2026-01-01',slot_key:'quick-past',meal_snapshot:{name:'Historical meal',calories:650},eaten:true,servings:1});
  // Large histories must not enter the one-day response or truncate old-date lookup.
@@ -234,7 +246,8 @@ async function tick(){await new Promise(r=>setTimeout(r,0));}
  delayedReads.get('2026-01-03')();await tick();await tick();
  assert.ok(doc.querySelector('.dn-intake strong').textContent.includes('650'),'Late response cannot replace the selected date');
  run(`openDailyNutritionDate(${JSON.stringify(today)})`);await tick();await tick();
- assert.equal(doc.querySelectorAll('.dn-eaten').length,1,'Returning to today reloads its saved meal');
+ assert.equal(doc.querySelectorAll('.dn-eaten').length,2,'Returning to today reloads both saved meals');
+ assert.equal([...doc.querySelectorAll('.dn-eaten')].filter(row=>row.textContent.includes('Soup and bread')).length,1,'The retried quick meal is recorded once');
  run(`state.client.onboarding_status='pending_legal';renderClient();`);await tick();await tick();assert.ok(!doc.querySelector('.dn-page'),'Consent gate retained');
  run(`state.preview=true;state.client.onboarding_status='complete';state.client.plan_status='published';state.clientView='checkin';renderClient();`);await tick();assert.equal(doc.querySelector('#clientNav [data-client-view=checkin]').getAttribute('aria-current'),'page');assert(!doc.querySelector('#dnProgressNav'),'Check-in has its own destination');
  run(`state.role='coach';$('#coachMain').innerHTML='<div id="clientWorkspaceBody"></div>';state.selectedNutritionPlanId='p';coachNutrition();`);assert(doc.querySelector('#coachDailyMenu'));const trackingForm=doc.querySelector('#coachDailyTracking');assert(trackingForm);trackingForm.elements.mode.value='daily';trackingForm.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));await tick();assert.equal(doc.querySelector('#coachDailyTracking').elements.mode.value,'daily');const optionalForm=doc.querySelector('#coachDailyTracking');optionalForm.elements.mode.value='optional';optionalForm.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));await tick();assert.equal(doc.querySelector('#coachDailyTracking').elements.mode.value,'optional');assert(!doc.querySelector('#clientWorkspaceBody .nutrition-day-tabs'));assert(doc.querySelector('[data-plan-editor] [name=calories]'));assert(doc.querySelector('[data-meal-editor]'),'Existing personal recipe editor retained');

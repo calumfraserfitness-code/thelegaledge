@@ -837,8 +837,25 @@ function programDayExercises(day) {
 
 function exercisesForSession(session) {
   const programmeDay = state.data.programs.flatMap((program) => program.days || []).find((day) => day.id === session.programme_day_id);
-  if (programmeDay) return programDayExercises(programmeDay).map(exercise => ({...exercise, video_url: exercise.video_url || state.data.exerciseBank.find(bank => bank.id === exercise.exercise_bank_id)?.video_url}));
+  if (programmeDay) {
+    const limit = sessionDeload(session)?.working_sets;
+    const setLimit = Number.isInteger(limit) && limit > 0 ? limit : null;
+    return programDayExercises(programmeDay).map(exercise => {
+      const row = {...exercise, video_url: exercise.video_url || state.data.exerciseBank.find(bank => bank.id === exercise.exercise_bank_id)?.video_url};
+      if (!setLimit || !['weights', 'resistance'].includes(session.training_type) || exerciseTrackingMode(row) !== 'reps') return row;
+      const sets = Math.min(row.sets || 1, setLimit);
+      const targets = String(row.reps || '').split(',');
+      return {...row, sets, reps: targets.length === Number(row.sets) ? targets.slice(0, sets).join(',') : row.reps,
+        drop_sets: 0, drop_reps: null, drop_percent: null, rpe: null, rir: null};
+    });
+  }
   return state.data.exercises.filter((exercise) => exercise.session_id === session.id);
+}
+
+function sessionDeload(session) {
+  const change = session.source_metadata?.deload;
+  const week = state.data.weeks?.find(row => row.id === session.week_id);
+  return change?.week_start && change.week_start === week?.week_start ? change : null;
 }
 
 function coachTraining() {
@@ -1800,7 +1817,7 @@ function clientTraining() {
     $('#clientMain').innerHTML = clientHeader('', 'Training & activity', 'Your workouts, cardio and mobility. Daily step goals are in Schedule.') + startNote + categoryTabs + `<div class="session-picker">${sessions.map((session) => `<button class="session-tile" data-open-session="${session.id}"><span>${fmt(session.session_date, { weekday: 'short', day: 'numeric', month: 'short' })}</span><strong>${esc(session.title)}</strong><small>${exercisesForSession(session).length} exercises · ${session.status === 'completed' ? 'Completed' : 'Planned'}</small></button>`).join('') || '<div class="empty">No weights or resistance session is scheduled this week.</div>'}</div>`;
     bindTrainingCategoryTabs(); return bindOpenSessions();
   }
-  $('#clientMain').innerHTML = `<button class="text-btn back-to-sessions" id="backToSessions">← All sessions</button>` + clientHeader('', selected.title, 'Complete when ready. Session numbers show programme order, not fixed weekdays.') + startNote + categoryTabs + `<section class="panel workout"><div class="panel-head"><div><h2>Log your workout</h2><span class="sub">${exercisesForSession(selected).length} exercises</span></div>${taskMarkup(selected,'Mark workout complete')}</div>${exercisesForSession(selected).map((exercise) => exerciseCard(exercise, true)).join('') || '<div class="empty">No exercise prescription is attached to this workout.</div>'}</section>`;
+  $('#clientMain').innerHTML = `<button class="text-btn back-to-sessions" id="backToSessions">← All sessions</button>` + clientHeader('', selected.title, 'Complete when ready. Session numbers show programme order, not fixed weekdays.') + startNote + categoryTabs + `<section class="panel workout"><div class="panel-head"><div><h2>Log your workout</h2><span class="sub">${exercisesForSession(selected).length} exercises</span></div>${taskMarkup(selected,'Mark workout complete')}</div>${sessionDeload(selected) && selected.notes ? `<p class="training-start-note">${esc(selected.notes)}</p>` : ''}${exercisesForSession(selected).map((exercise) => exerciseCard(exercise, true)).join('') || '<div class="empty">No exercise prescription is attached to this workout.</div>'}</section>`;
   $('#backToSessions').onclick = () => { state.selectedSessionId = null; clientTraining(); };
   bindTrainingCategoryTabs();
   bindCompletionActions();
@@ -1900,7 +1917,7 @@ async function submitCheckin(event) {
 }
 
 function clientProgressFields() {
-  return `<label class="field">Weight (${state.client.weight_unit === 'lbs' ? 'lb' : 'kg'})<input name="weight_display" type="number" step="0.1" inputmode="decimal"></label><label class="field">Waist (cm)<input name="waist_cm" type="number" step="0.1" inputmode="decimal"></label>`;
+  return `<label class="field">Weight (${state.client.weight_unit === 'lbs' ? 'lb' : 'kg'})<input name="weight_display" type="number" step="0.1" inputmode="decimal"></label>`;
 }
 
 function clientProgress() {

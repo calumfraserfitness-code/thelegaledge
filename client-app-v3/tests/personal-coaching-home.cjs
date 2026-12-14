@@ -54,6 +54,10 @@ S.data.sessions=[
  assert(!root.textContent.includes('Private peer goal'));
  assert.equal(root.querySelector('.pch-call-summary a').href,'https://meet.google.com/abc-defg-hij');
  assert(root.querySelector('.pch-call-summary time strong').textContent);
+ S.data.weeks[0].title='Deload week';S.data.weeks[0].coach_note='Two easy lifts · Upper and lower.\nEach lift · 2 working sets.';
+ const deload=home.model(client,S.data,now);assert.match(deload.deload,/2 working sets/);
+ assert.equal(home.model(client,S.data,new Date(+now+8*864e5)).deload,'','A past deload should not appear in a later week');
+
  assert.equal(root.querySelector('[data-pch-calls]').textContent,'Call details & notes');
  $('#clientMain').insertAdjacentHTML('beforeend','<section id="lateWidget">Legacy card</section><p id="coachingConnectionStatus">Offline</p>');
  await tick();

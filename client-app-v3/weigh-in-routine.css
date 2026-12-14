@@ -8,8 +8,7 @@
 #todayProgressForm{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.625rem;margin-top:.625rem}
 #todayProgressForm input,#todayProgressForm button{min-height:44px}
 #todayProgressForm input{width:100%;font-size:1rem}
-#todayProgressForm details[open] .field{margin-top:.5rem}
 .wir-today-routine{margin-top:.5rem}
 .wir-today-routine[open]>[data-weighin-summary]{margin-top:.75rem}
-#todayProgressForm summary,.wir-today-routine summary{cursor:pointer;font-size:.875rem}
+.wir-today-routine summary{cursor:pointer;font-size:.875rem}
 @media(max-width:360px){#todayProgressForm{grid-template-columns:minmax(0,1fr)}}

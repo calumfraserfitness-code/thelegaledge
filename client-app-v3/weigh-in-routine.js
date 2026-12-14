@@ -45,14 +45,10 @@
    card.setAttribute('aria-label','Log your weight');
    card.innerHTML='<div class="wir-today-heading"><h2>Log your weight</h2><p data-weighin-today></p></div>'+
     '<form id="todayProgressForm" class="checkin-form">'+clientProgressFields()+
-    '<button type="submit" class="btn primary">Save weigh-in</button>'+
-    '<details class="wide"><summary>Add waist measurement</summary></details></form>'+
+    '<button type="submit" class="btn primary">Save weigh-in</button></form>'+
     '<details class="wir-today-routine"><summary data-weighin-count></summary><div data-weighin-summary></div></details>';
    const form=card.querySelector('form');
    const active=()=>card.isConnected&&owner()===key&&state.clientView==='today'&&clientSurface();
-   const waist=form.elements.waist_cm, optional=form.querySelector('details');
-   optional.append(waist.closest('label')||waist);
-   waist.addEventListener('invalid',()=>{optional.open=true;});
    form.onsubmit=event=>{if(active())return submitProgress(event);event.preventDefault();};
    slot.append(card);
   }
