@@ -96,7 +96,8 @@
     "coach-food-tracking.js",
     "coach-client-overview.js",
     "weekly-email-health.js",
-    "onboarding-presentation.js"
+    "onboarding-presentation.js",
+    "performance-demo.js"
   ],
   "styles": [
     "app.css",
@@ -157,6 +158,7 @@
     "coach-plan-simple.css",
     "coaching-progression.css",
     "coach-client-overview.css",
-    "onboarding-presentation.css"
+    "onboarding-presentation.css",
+    "performance-demo.css"
   ]
 }
