@@ -14,3 +14,5 @@
 .ble-table{overflow-x:auto}.ble-table table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}.ble-table td,.ble-table th{border-bottom:1px solid #e7ebef;padding:10px 8px;vertical-align:top}.ble-table thead th{background:#f4f6f8;color:#35465a}.ble-table tbody th{font-weight:600;min-width:125px}
 .ble-hold{padding:10px 12px;border-left:3px solid #b59a64;background:#fcf5e7;color:#614712;border-radius:5px;font-weight:600}
 @media(max-width:540px){.ble-panel .panel-head{display:block}.ble-panel .panel-head button{margin-top:10px}.ble-pair strong{font-size:19px}}
+.ble-missing-tests{border:1px dashed #d1dce8;border-radius:10px;padding:12px 14px;color:#526174;background:#f8fafc}.ble-missing-tests ul{display:flex;flex-wrap:wrap;gap:6px 24px;padding-left:18px;margin:6px 0 0}.cov-overview>.ble-panel{margin-top:12px}
+.ble-context{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}.ble-context>div{background:#f5f7fa;border-radius:8px;padding:12px;display:grid;gap:5px}.ble-context span{font-size:13px;color:#59697a}.ble-context strong{font-size:15px;line-height:1.4;color:#172c47;overflow-wrap:anywhere}
