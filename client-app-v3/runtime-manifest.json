@@ -97,7 +97,8 @@
     "coach-client-overview.js",
     "weekly-email-health.js",
     "onboarding-presentation.js",
-    "performance-demo.js"
+    "performance-demo.js",
+    "client-baseline.js"
   ],
   "styles": [
     "app.css",
@@ -159,6 +160,7 @@
     "coaching-progression.css",
     "coach-client-overview.css",
     "onboarding-presentation.css",
-    "performance-demo.css"
+    "performance-demo.css",
+    "client-baseline.css"
   ]
 }
