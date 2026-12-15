@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const sandbox={window:{LegalEdgeStrength:{series:()=>[{name:'Press',unit:'lb',rows:[{load:10,reps:8,day:'2026-03-01'},{load:15,reps:9,day:'2026-04-01'}]}]}},esc:x=>String(x),console};vm.createContext(sandbox);vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../client-baseline.js'),'utf8'),sandbox);
+const {compare,formalMarkup}=sandbox.window.LegalEdgeBaseline;
+const c={id:'a',weight_unit:'lbs',start_weight_kg:80,start_date:'2026-03-01',track_weight:true};
+const d={checkins:[{client_id:'a',submitted_at:'2026-03-03',energy:5,sleep:null,training_adherence:0},{client_id:'a',submitted_at:'2026-04-03',energy:7,sleep:8},{client_id:'b',submitted_at:'2026-02-01',energy:10}],progress:[{client_id:'a',entry_date:'2026-04-03',weight_kg:78},{client_id:'b',entry_date:'2026-05-01',weight_kg:100}]};
+const m=compare(c,d),find=l=>m.metrics.find(x=>x.label===l);
+assert.equal(find('Body weight').first.source,'Saved starting weight');assert.ok(Math.abs(find('Body weight').last.value-171.96)<0.1);assert.equal(find('Energy').first.value,5);assert.equal(find('Energy').last.value,7);assert.equal(find('Training adherence').first.value,0);assert.equal(find('Sleep quality').last,null);assert.equal(find('Body fat').first,null);assert.equal(m.strength[0].last.load,15);assert.equal(compare({...c,track_weight:false},d).metrics.some(x=>x.label==='Body weight'),false);
+const test={category:'Upper-body strength',test:'Press',protocol:'Same machine',unit:'reps',value:8};
+const result=formalMarkup([{assessed_at:'2026-03-01',responses:test},{assessed_at:'2026-04-01',responses:{...test,value:10}}]);assert.ok(result.includes('Change: +2 reps'));assert.ok(formalMarkup([]).includes('No formal'));assert.ok(formalMarkup([{assessed_at:'2026-03-01',responses:test},{assessed_at:'2026-04-01',responses:{...test,protocol:'Different machine',value:10}}]).match(/Not repeated/g).length===2);
+console.log('12 baseline assertions passed');
