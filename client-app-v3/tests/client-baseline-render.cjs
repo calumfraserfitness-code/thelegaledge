@@ -5,3 +5,10 @@ w.eval(fs.readFileSync(require('node:path').join(__dirname,'../client-baseline.j
 w.eval("state.client.goal_summary='Training is on hold';coachProgress()");assert.ok(w.document.querySelector('.ble-hold'));assert.equal(w.document.querySelector('[data-ble-test-form]'),null);
 w.eval("state.role='client';document.querySelector('#clientApp').classList.remove('hidden');clientProgress()");assert.ok(w.document.querySelector('#clientMain .ble-panel'));assert.equal(w.document.querySelector('#clientMain [data-ble-test-form]'),null);
 w.eval("state.client={...state.client,id:'b',display_name:'Other',start_weight_kg:70};clientProgress()");assert.ok(!w.document.querySelector('#clientMain').textContent.includes('6–7 hours'));assert.ok(!w.document.querySelector('#clientMain').textContent.includes('Weekly reported sleep'));console.log('11 rendering and privacy checks passed');
+w.eval("state.client={...state.client,id:'a',display_name:'Example Client',goal_summary:'',daily_steps_goal:10000};state.data.checkins=[{client_id:'a',submitted_at:'2026-03-01',energy:5,sleep:5,stress:10,average_steps:8700,training_adherence:100,nutrition_adherence:100},{client_id:'a',submitted_at:'2026-04-01',energy:4,sleep:2,stress:10,average_steps:11000,training_adherence:50,nutrition_adherence:14}];clientProgress()");
+let host=w.document.querySelector('#clientMain');assert.equal(host.querySelectorAll('[data-ble-groups] [data-ble-tone=attention]').length,5);
+assert.equal(host.querySelectorAll('[data-ble-groups] [data-ble-tone=good]').length,1);
+host.querySelector('[data-ble-filter=attention]').click();assert.equal(host.querySelectorAll('[data-ble-groups] [data-ble-tone]:not([hidden])').length,5);
+host.querySelector('[data-ble-filter=good]').click();assert.equal(host.querySelectorAll('[data-ble-groups] [data-ble-tone]:not([hidden])').length,1);
+host.querySelector('[data-ble-filter=all]').click();assert.equal(host.querySelectorAll('[data-ble-groups] [data-ble-tone][hidden]').length,0);
+assert.ok(host.querySelector('.ble-bars'));console.log('6 dashboard filtering and review assertions passed');
