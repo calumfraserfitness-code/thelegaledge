@@ -24,3 +24,6 @@ assert.equal(metricStatus({label:'Sleep quality',first:null,last:null}).tone,'pe
 assert.equal(strengthStatus({first:{load:10,reps:10},last:{load:15,reps:8}}).tone,'context');
 assert.equal(strengthStatus({first:{load:10,reps:10},last:{load:15,reps:10}}).tone,'good');
 console.log('13 colour classification assertions passed');
+
+const history=sandbox.window.LegalEdgeBaseline.weightHistory(c,{...d,healthDaily:[{client_id:'a',date:'2026-04-03',weight_kg:78},{client_id:'a',date:'2026-04-03',weight_kg:78.5},{client_id:'b',date:'2026-04-04',weight_kg:100}]});
+assert.equal(history.length,3);assert.equal(history[0].source,'Saved starting weight');assert.ok(history.every(p=>p.value<180));assert.equal(sandbox.window.LegalEdgeBaseline.weightHistory({...c,track_weight:false},d).length,0);console.log('Weight history: baseline, distinct same-day logs, duplicate and private record filtering passed');
