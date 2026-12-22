@@ -395,7 +395,7 @@
   if(selected&&workout&&typeof exercisesForSession==='function')workout.insertAdjacentHTML('afterbegin','<details class="wh-lift-focus"><summary>Last results &amp; next targets</summary>'+focusMarkup(selected,exercisesForSession(selected))+'</details>');
   return result;
  };
- let programmeEditorFor=null;
+ let programmeEditorClosedFor=null;
  function arrangeCoachTraining(host){
   const client=state.client,owner=[state.user?.id,client.id].join(':');
   host.querySelector('.wh-history')?.remove();
@@ -405,15 +405,15 @@
   const programmes=[...host.querySelectorAll(':scope > .programme')];
   if(programmes.length){
    const full=document.createElement('details');
-   full.className='panel qt-disclosure';full.open=programmeEditorFor===owner;
-   const summary=document.createElement('summary');summary.textContent='Full programme editor';
+   full.className='panel qt-disclosure';full.open=programmeEditorClosedFor!==owner;
+   const summary=document.createElement('summary');summary.textContent='Saved training programmes · edit';
    full.append(summary);
    for(const node of [...host.children]){
     if(node.matches('.programme,.le-coach-tools'))full.append(node);
    }
-   host.append(full);
+   host.prepend(full);
    full.ontoggle=()=>{
-    if(full.isConnected&&state.client?.id===client.id)programmeEditorFor=full.open?owner:null;
+    if(full.isConnected&&state.client?.id===client.id)programmeEditorClosedFor=full.open?null:owner;
    };
   }
   bindCoachFocus(host);

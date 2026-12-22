@@ -77,6 +77,9 @@
   const plan=(state.data.nutritionPlans||[]).find(p=>p.is_active&&p.client_id===state.client?.id&&p.source_json?.food_brief);
   const brief=window.FoodPlanBrief?.markup(plan,{coach:true});
   if(host&&brief&&!host.querySelector('.food-plan-brief'))host.insertAdjacentHTML('afterbegin',brief);
+  // Keep the saved menu selector and editor ahead of tracking/AI tools.
+  const workspace=host?.querySelector('.coach-daily-workspace'),head=workspace?.querySelector('#coachNutritionDaily');
+  if(workspace&&head){host.prepend(workspace);workspace.prepend(head);}
   return result;
  };
  window.GymPlans={markup,bind};
