@@ -411,7 +411,7 @@
    for(const node of [...host.children]){
     if(node.matches('.programme,.le-coach-tools'))full.append(node);
    }
-   host.prepend(full);
+   const volume=host.querySelector('#coachWorkoutVolume');if(volume)volume.after(full);else host.append(full);
    full.ontoggle=()=>{
     if(full.isConnected&&state.client?.id===client.id)programmeEditorClosedFor=full.open?null:owner;
    };
