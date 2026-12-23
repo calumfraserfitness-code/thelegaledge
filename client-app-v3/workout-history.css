@@ -53,3 +53,9 @@
 .wh-volume-tile strong{font-size:1.15rem}.wh-volume-tile small,.wh-volume-weeks small{display:block;color:var(--muted,#526579);font-size:.8rem}
 .wh-volume-weeks{margin:0;padding:0;list-style:none}.wh-volume-weeks li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px 12px;padding:7px 0;border-bottom:1px solid var(--line,#d9e1e8)}
 .wh-volume-weeks strong,.wh-volume-tile strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Analytics remain accessible at the bottom of Training without interrupting workout access. */
+.wh-training-analytics>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650;gap:8px}.wh-training-analytics>summary::after{content:"▸";margin-left:auto;color:var(--muted,#526579)}.wh-training-analytics[open]>summary::after{content:"▾"}.wh-training-analytics .wh-baseline{margin:8px 0 0;border:0;padding:0;box-shadow:none}.wh-training-analytics .wh-baseline>h2{display:none}
+#clientMain .session-picker .session-tile{min-height:84px;text-align:left;overflow-wrap:anywhere}
+#clientMain .session-picker .session-tile .wh-open-workout{display:block;margin-top:8px;color:#715a25;font-size:.83rem;font-weight:700}
+#clientMain .session-picker .session-tile:focus-visible{outline:2px solid #39678f;outline-offset:2px}

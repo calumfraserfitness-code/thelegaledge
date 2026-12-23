@@ -386,36 +386,40 @@
   if(!host||!state.client)return result;
   host.querySelector('.wh-history')?.remove();
   host.querySelector('.wh-client-volume')?.remove();
-  const anchor=host.querySelector('.training-category-tabs');
-  const summary=clientVolumeMarkup()+historyMarkup();
-  if(anchor)anchor.insertAdjacentHTML('afterend',summary);
-  else host.insertAdjacentHTML('beforeend',summary);
+  // Keep the entire assigned-workout surface above optional analytics.
+  host.querySelectorAll('.session-picker .session-tile').forEach(tile=>{
+   if(tile.querySelector('.wh-open-workout'))return;
+   const action=document.createElement('span');action.className='wh-open-workout';action.textContent='Open workout ›';tile.append(action);
+  });
+  host.insertAdjacentHTML('beforeend',historyMarkup()+'<details class="panel wh-training-analytics"><summary>Workout volume</summary>'+clientVolumeMarkup()+'</details>');
   const selected=(state.data.sessions||[]).find(s=>s.id===state.selectedSessionId);
   const workout=host.querySelector('.workout');
-  if(selected&&workout&&typeof exercisesForSession==='function')workout.insertAdjacentHTML('afterbegin','<details class="wh-lift-focus"><summary>Last results &amp; next targets</summary>'+focusMarkup(selected,exercisesForSession(selected))+'</details>');
+  if(selected&&workout&&typeof exercisesForSession==='function')workout.insertAdjacentHTML('beforeend','<details class="wh-lift-focus"><summary>Last results &amp; next targets</summary>'+focusMarkup(selected,exercisesForSession(selected))+'</details>');
   return result;
  };
- let programmeEditorClosedFor=null;
+ let programmeEditorOpenFor=null;
  function arrangeCoachTraining(host){
   const client=state.client,owner=[state.user?.id,client.id].join(':');
   host.querySelector('.wh-history')?.remove();
-  host.insertAdjacentHTML('afterbegin',baselineMarkup(client,state.data)+coachFocusMarkup()+historyMarkup());
-  const editor=host.querySelector(':scope > .qt-disclosure');
-  if(editor)host.querySelector('#coachWorkoutVolume')?.after(editor);
+  const launcher=host.querySelector(':scope > #qtWorkoutLauncher'),editor=host.querySelector(':scope > .qt-disclosure');
+  if(launcher)host.prepend(launcher);
+  if(editor){if(launcher)launcher.after(editor);else host.prepend(editor);}
+  host.querySelector('#coachWorkoutVolume')?.remove();
   const programmes=[...host.querySelectorAll(':scope > .programme')];
   if(programmes.length){
    const full=document.createElement('details');
-   full.className='panel qt-disclosure';full.open=programmeEditorClosedFor!==owner;
+   full.className='panel qt-disclosure qt-full-programme';full.open=!launcher||programmeEditorOpenFor===owner;
    const summary=document.createElement('summary');summary.textContent='Saved training programmes · edit';
    full.append(summary);
    for(const node of [...host.children]){
     if(node.matches('.programme,.le-coach-tools'))full.append(node);
    }
-   const volume=host.querySelector('#coachWorkoutVolume');if(volume)volume.after(full);else host.append(full);
+   if(editor)editor.after(full);else if(launcher)launcher.after(full);else host.prepend(full);
    full.ontoggle=()=>{
-    if(full.isConnected&&state.client?.id===client.id)programmeEditorClosedFor=full.open?null:owner;
+    if(full.isConnected&&state.client?.id===client.id)programmeEditorOpenFor=full.open?owner:null;
    };
   }
+  host.insertAdjacentHTML('beforeend',coachFocusMarkup()+historyMarkup()+'<details class="panel wh-training-analytics"><summary>Workout volume</summary>'+baselineMarkup(client,state.data)+'</details>');
   bindCoachFocus(host);
  }
  if(typeof coachTraining==='function'){
