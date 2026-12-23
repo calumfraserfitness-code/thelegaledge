@@ -65,7 +65,8 @@
   if(!host.querySelector('[data-gym-plan]')){
    const html=markup(week,sessions);
    if(html){
-    host.insertAdjacentHTML('beforeend','<details class="gym-picker"><summary>Change gym</summary>'+html+'</details>');
+    const history=host.querySelector('.wh-history'),markup='<details class="gym-picker"><summary>Change gym</summary>'+html+'</details>';
+    if(history)history.insertAdjacentHTML('beforebegin',markup);else host.insertAdjacentHTML('beforeend',markup);
     bind(host,week,sessions);
    }
   }
