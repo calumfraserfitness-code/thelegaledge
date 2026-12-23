@@ -1,7 +1,7 @@
 /* Names and destinations only. Existing authentication and onboarding gates remain in force. */
 function clearCoachNav(){
  const nav=document.querySelector('#coachNav');if(!nav)return;
- const names={dashboard:['⌂','Home'],clients:['◉','1-to-1 Clients'],firms:['▤','Corporate'],reviews:['✓','Check-ins']};
+ const names={dashboard:['⌂','Home'],clients:['◉','1-to-1 Clients'],reviews:['✓','Check-ins'],firms:['▤','Corporate']};
  for(const [key,[icon,label]] of Object.entries(names)){
   const b=nav.querySelector(`[data-coach-view="${key}"]`);if(b&&b.innerHTML!==`<span>${icon}</span>${label}`){b.innerHTML=`<span>${icon}</span>${label}`;b.title=label;b.dataset.clearName=label;}
  }
@@ -38,18 +38,27 @@ renderCoach=function(){
 };
 function clearWorkspaceTabs(){
  const tabs=$('#clientTabs');if(!tabs)return;
- const names={overview:'Summary',planner:'Weekly plan',training:'Training',nutrition:'Nutrition',checkins:'Check-ins',checkin:'Check-ins',progress:'Progress'};
+ const primary=[['overview','Summary'],['check-ins','Check-ins'],['training','Training'],['nutrition','Nutrition'],['planner','Weekly plan'],['goals','Goals & long-term plan']];
+ const secondary=[['progress','Progress'],['support','Calls & messages'],['connections','Health reports & devices'],['onboarding','Intake answers'],['legal','Agreement & consent'],['diagnostics','Bloods & genetics']];
+ const buttons=new Map([...tabs.querySelectorAll('[data-client-tab]')].map(button=>[button.dataset.clientTab,button]));
  let details=tabs.querySelector('.le-more-tabs');
  if(!details){details=document.createElement('details');details.className='le-more-tabs';details.innerHTML='<summary>Client details</summary><div></div>';tabs.append(details);}
- else details.querySelector('summary').textContent='Client details';
- const extras={onboarding:'Intake answers',legal:'Agreement & consent',diagnostics:'Bloods & genetics',goals:'Goals',support:'Calls & messages',connections:'Devices'};
- for(const b of [...tabs.querySelectorAll('[data-client-tab]')]){
-  const key=b.dataset.clientTab;
-  if(names[key])b.textContent=names[key];
-  if(extras[key]){b.textContent=extras[key];details.lastElementChild.append(b);if(state.clientTab===key)details.open=true;}
- }
+ const summary=details.querySelector('summary');
+ if(summary.textContent!=='More client tools')summary.textContent='More client tools';
+ const place=(items,container,anchor)=>{
+  for(const [key,label] of [...items].reverse()){
+   const button=buttons.get(key);
+   if(!button)continue;
+   if(button.textContent!==label)button.textContent=label;
+   if(button.parentElement!==container||button.nextElementSibling!==anchor)container.insertBefore(button,anchor);
+   anchor=button;
+  }
+ };
+ place(secondary,details.lastElementChild,null);
+ place(primary,tabs,details);
+ if(secondary.some(([key])=>key===state.clientTab))details.open=true;
  tabs.classList.add('clear-client-tabs');
- const host=$('#coachMain');if(!host.querySelector('#clearAllClients')){const b=document.createElement('button');b.id='clearAllClients';b.className='btn ghost clear-back';b.textContent='Back to clients';b.onclick=()=>{state.client=null;state.coachView='clients';renderCoach();};host.prepend(b);}
+ const host=$('#coachMain');if(!host.querySelector('#clearAllClients')){const b=document.createElement('button');b.id='clearAllClients';b.className='btn ghost clear-back';b.textContent='Back to clients';b.onclick=()=>{state.client=null;if(state.coachView!=='dashboard')state.coachView='clients';renderCoach();};host.prepend(b);}
 }
 const clearWorkspaceBefore=renderClientWorkspace;
 renderClientWorkspace=function(){const result=clearWorkspaceBefore();clearWorkspaceTabs();return result;};
@@ -67,16 +76,15 @@ function clearClientMore(){
 function updateClientNav(){
  const nav=$('#clientNav');if(!nav)return;
  if(!nav.dataset.clearNavigation){
-  nav.dataset.clearNavigation='true';nav.innerHTML=[['today','⌂','Today'],['planner','▦','Schedule'],['training','◇','Training'],['nutrition','○','Nutrition'],['checkin','✓','Check-in']].map(([key,icon,label])=>`<button data-client-view="${key}"><span>${icon}</span>${label}</button>`).join('')+'<button type="button" id="clearClientMore"><span>☰</span>More</button>';
-  nav.querySelector('#clearClientMore').onclick=e=>{e.stopPropagation();state.clientView='more';renderClient();};
+  nav.dataset.clearNavigation='true';nav.innerHTML=[['today','⌂','Today'],['training','◇','Training'],['nutrition','○','Nutrition'],['checkin','✓','Check-in'],['progress','↗','Progress'],['support','◌','Coach']].map(([key,icon,label])=>`<button type="button" data-client-view="${key}"><span aria-hidden="true">${icon}</span>${label}</button>`).join('');
  }
- nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.clientView===state.clientView||(b.id==='clearClientMore'&&!['today','planner','training','nutrition','checkin'].includes(state.clientView))));
+ nav.querySelectorAll('button').forEach(b=>{const active=b.dataset.clientView===state.clientView||(b.dataset.clientView==='progress'&&['diagnostics','health'].includes(state.clientView))||(b.dataset.clientView==='training'&&state.clientView==='planner');b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
 }
 const clearClientRenderBefore=renderClient;
 renderClient=function(){
  const ready=state.preview||(state.client?.onboarding_status==='complete'&&state.client?.plan_status==='published');
- if(state.clientView==='more'&&ready){$('#clientNav').classList.remove('hidden');clearClientMore();}else clearClientRenderBefore();
- updateClientNav();
+ let result;if(state.clientView==='more'&&ready){$('#clientNav').classList.remove('hidden');result=clearClientMore();}else result=clearClientRenderBefore();
+ updateClientNav();return result;
 };
 function clearLogin(){
  const form=$('#loginForm');if(!form||form.dataset.clearLogin)return;form.dataset.clearLogin='true';
@@ -86,7 +94,7 @@ function clearLogin(){
  const preview=form.querySelector('a[href*="workspace=demo"]');if(preview){const detail=document.createElement('details');detail.className='clear-preview-link';detail.innerHTML='<summary>See a sample before signing in</summary>';preview.before(detail);detail.append(preview);preview.textContent='Open fictional preview';}
  const password=$('#password'),toggle=document.createElement('button');toggle.type='button';toggle.className='text-btn clear-password-toggle';toggle.textContent='Show password';toggle.setAttribute('aria-pressed','false');toggle.onclick=()=>{const visible=password.type==='password';password.type=visible?'text':'password';toggle.textContent=visible?'Hide password':'Show password';toggle.setAttribute('aria-pressed',String(visible));};password.closest('label').append(toggle);
  const original=form.onsubmit;let pending=false;
- form.onsubmit=async event=>{event.preventDefault();if(pending)return;pending=true;const button=form.querySelector('button[type="submit"]');setBusy(button,true,'Signing in…');try{await original(event);}catch{$('#authMsg').textContent='Could not sign in. Check your connection and try again.';}finally{pending=false;setBusy(button,false);}};
+ form.onsubmit=async event=>{event.preventDefault();if(pending)return;pending=true;try{await original(event);}catch{$('#authMsg').textContent='Could not sign in. Check your connection and try again.';}finally{pending=false;}};
  $('#authMsg').setAttribute('role','status');$('#authMsg').setAttribute('aria-live','polite');
 }
 document.addEventListener('DOMContentLoaded',()=>{clearCoachNav();updateClientNav();clearWorkspaceTabs();clearLogin();});
