@@ -109,3 +109,17 @@
 .dn-quick-saved{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1rem;border-top:1px solid #dce5ef;padding-top:.85rem}
 .dn-quick-saved h3{margin:0;width:100%;font-size:.95rem}
 @media(max-width:480px){.dn-meal-entry>.btn.primary{width:100%}}
+
+/* Today's meals first: clear portion rows and illustrative recipe photography. */
+.dn-page .dn-heading{margin-bottom:14px}.dn-page .dn-date-row{margin-bottom:8px}.dn-page .dn-section-heading{margin:18px 0 8px}
+.dn-page .dn-meal{background:#fff;border:1px solid #e4e0d8;border-radius:16px;padding:18px; margin:0 0 14px;box-shadow:0 3px 12px #17283e08}
+.dn-meal-reference{margin:12px 0;max-width:320px}.dn-meal-photo{aspect-ratio:1;border-radius:12px;background-image:url('./assets/meal-guide-atlas.webp');background-size:300% 200%;background-repeat:no-repeat;background-color:#f1eee8}
+.dn-photo-yogurt{background-position:0 0}.dn-photo-eggs{background-position:50% 0}.dn-photo-oats{background-position:100% 0}.dn-photo-chicken{background-position:0 100%}.dn-photo-salmon{background-position:50% 100%}.dn-photo-wrap{background-position:100% 100%}
+.dn-meal-reference figcaption{font-size:11px;color:#687483;margin-top:5px}
+.dn-page .dn-meal .dn-portion-label{font-weight:650;font-size:12px;letter-spacing:.02em;color:#876b3c;margin:12px 0 4px}
+.dn-visual-portions{list-style:none;margin:0;padding:0}.dn-visual-portions li{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid #eeece6;line-height:1.35;font-size:14px}
+.dn-visual-portions li b{font-weight:500}.dn-visual-portions li small{display:block;color:#6b7480;font-size:11px;margin-top:3px}.dn-portion-amount{text-align:right;max-width:55%}.dn-portion-amount strong{font-weight:650;color:#25364a}.dn-page .dn-meal .dn-portion-note{font-size:11px;color:#687483;margin-top:8px}
+.dn-extra-portions summary{font-size:13px;font-weight:600;cursor:pointer;padding:9px 0;color:#725b34}.dn-page .dn-meal-actions .dn-swap-secondary{border-color:transparent!important;text-decoration:underline;text-underline-offset:3px;background:none!important}
+.dn-more-options{border:1px solid #e0dbd1;border-radius:12px;background:#fff;margin:16px 0;padding:0 15px}.dn-more-options>summary{cursor:pointer;font-weight:650;padding:16px 0;color:#25364a}.dn-more-content{padding-bottom:10px}.dn-more-content>.dn-focus{margin-top:14px}.dn-more-content>.dn-secondary-shortcuts{margin-top:3px}
+@media(min-width:700px){.dn-meal-body:has(.dn-meal-reference){display:grid;grid-template-columns: minmax(0,180px) minmax(0,1fr);column-gap:20px}.dn-meal-body:has(.dn-meal-reference)>*{grid-column:2}.dn-meal-body:has(.dn-meal-reference)>.dn-meal-label,.dn-meal-body:has(.dn-meal-reference)>h3,.dn-meal-body:has(.dn-meal-reference)>.dn-meal-actions{grid-column:1/-1}.dn-meal-body:has(.dn-meal-reference)>.dn-meal-reference{grid-column:1;grid-row:3/span 5;align-self:start}.dn-meal-body:has(.dn-meal-reference)>.dn-portion-label{grid-row:3}}
+@media(max-width:699px){.dn-page .dn-meal{padding:14px}.dn-meal-reference{max-width:100%}.dn-meal-photo{max-width:250px}.dn-visual-portions li{font-size:13px}}
