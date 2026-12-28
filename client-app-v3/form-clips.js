@@ -6,8 +6,8 @@ const types={mov:'video/quicktime',mp4:'video/mp4',webm:'video/webm'};
 let mounted;
 function target(){
  if(!state.user?.id||!state.client?.id||state.preview)return;
- if(state.role==='coach'&&state.clientTab==='overview')return document.querySelector('#clientWorkspaceBody');
- if(state.role==='client'&&state.user.id===state.client.profile_id&&['today','training'].includes(state.clientView))return document.querySelector('#clientApp:not(.hidden) #clientMain');
+ if(state.role==='coach'&&state.clientTab==='overview')return document.querySelector('#clientWorkspaceBody #coachClientOverview');
+ if(state.role==='client'&&state.user.id===state.client.profile_id&&['today','training'].includes(state.clientView)){const main=document.querySelector('#clientApp:not(.hidden) #clientMain');return state.clientView==='today'?(main?.querySelector('#personalCoachingHome')||main):main;}
 }
 function add(parent,tag,label){
  const el=document.createElement(tag);el.textContent=label||'';parent.append(el);return el;
