@@ -6,8 +6,8 @@ const types={mov:'video/quicktime',mp4:'video/mp4',webm:'video/webm'};
 let mounted;
 function target(){
  if(!state.user?.id||!state.client?.id||state.preview)return;
- if(state.role==='coach'&&state.clientTab==='overview')return document.querySelector('#clientWorkspaceBody #coachClientOverview');
- if(state.role==='client'&&['today','training'].includes(state.clientView))return document.querySelector('#clientApp:not(.hidden) #clientMain');
+ if(state.role==='coach'&&state.clientTab==='overview')return document.querySelector('#clientWorkspaceBody');
+ if(state.role==='client'&&state.user.id===state.client.profile_id&&['today','training'].includes(state.clientView))return document.querySelector('#clientApp:not(.hidden) #clientMain');
 }
 function add(parent,tag,label){
  const el=document.createElement(tag);el.textContent=label||'';parent.append(el);return el;
@@ -16,19 +16,20 @@ function action(parent,label,fn){
  const b=add(parent,'button',label);b.type='button';b.className='btn ghost';b.style.cssText='min-height:44px;white-space:normal;margin:4px 4px 4px 0;max-width:100%';b.onclick=fn;return b;
 }
 function sync(){
- const host=target(),id=state.client?.id,coach=state.role==='coach',key=[state.user?.id,id,state.role,state.clientView].join('/');
- if(mounted&&host===mounted.host&&key===mounted.key&&host?.contains(mounted.box))return;
+ const host=target(),id=state.client?.id,coach=state.role==='coach',key=[state.user?.id,id,state.role,state.clientView,state.clientTab].join('/');
+ if(mounted&&host===mounted.host&&key===mounted.key&&(!mounted.visible||host?.contains(mounted.box)))return;
  mounted?.box.remove();mounted=null;
  if(!host||!host.children.length)return;
  const box=document.createElement('section');box.hidden=true;box.className='panel';box.style.marginBlock='12px';
- mounted={box,key,host};host.prepend(box);
- const active=()=>mounted?.box===box&&box.isConnected&&host===target()&&state.client?.id===id&&key===[state.user?.id,id,state.role,state.clientView].join('/');
+ mounted={box,key,host,visible:false};
+ const current=()=>mounted?.box===box&&host===target()&&state.client?.id===id&&key===[state.user?.id,id,state.role,state.clientView,state.clientTab].join('/');
+ const active=()=>current()&&box.isConnected;
  const bucket=db.storage.from('form-clips');
  async function start(){
  const {data,error}=await db.from('form_video_requests').select('exercises').eq('client_id',id).maybeSingle();
- if(!active()||error||!data)return;
- const keys=data.exercises.filter(k=>Object.hasOwn(names,k));
- box.hidden=false;
+ if(!current()||error||!data||!Array.isArray(data.exercises))return;
+ const keys=data.exercises.filter(k=>Object.hasOwn(names,k));if(!keys.length)return;
+ mounted.visible=true;host.prepend(box);box.hidden=false;
  const head=add(box,'h3','Form checks');
  add(box,'p',coach?'Private videos shared by this client.':'Share one set if you already have a clip. Follow your current plan and hand restrictions. No extra lifts needed. Only you and your coach can view it. Up to 50 MB each.');
  const note=add(box,'p');note.setAttribute('role','status');
@@ -104,5 +105,12 @@ function sync(){
  }
  start().catch(()=>{if(active()){box.hidden=false;box.textContent='Reload to check video requests.';}});
 }
-new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});sync();
+// Explicit render hooks avoid a document-wide mutation loop with other dashboard renderers.
+let scheduled=false;
+function schedule(){if(scheduled)return;scheduled=true;setTimeout(()=>{scheduled=false;sync();},0);}
+setTimeout(()=>{
+ const wrap=(name)=>{const original=window[name];if(typeof original!=='function')return;window[name]=function(...args){const result=original.apply(this,args);schedule();Promise.resolve(result).then(schedule).catch(()=>{});return result;};};
+ for(const name of ['renderClient','renderClientWorkspace','coachOverview','clientTraining','clientToday','renderCoach'])wrap(name);
+ schedule();
+},0);
 })();
