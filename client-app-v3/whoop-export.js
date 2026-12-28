@@ -173,13 +173,14 @@ if(typeof window!=='undefined')setTimeout(()=>{
   const c=state.client,uid=state.user?.id,role=state.role,view=state[route];
   if(!host||!c?.id||!uid||state.preview||host.querySelector('[data-whoop-export]'))return;
   if(route==='clientTab'&&(role!=='coach'||view!=='connections'))return;
-  if(route==='clientView'&&(role!=='client'||view!=='health'))return;
-  const active=()=>host.isConnected&&!state.preview&&state.client?.id===c.id&&state.user?.id===uid&&state.role===role&&state[route]===view;
+  const clientPreview=route==='clientView'&&role==='coach'&&!!host.closest('#clientApp:not(.hidden)');
+  if(route==='clientView'&&((role!=='client'&&!clientPreview)||view!=='health'))return;
+  const active=()=>host.isConnected&&!state.preview&&state.client?.id===c.id&&state.user?.id===uid&&state.role===role&&state[route]===view&&(!clientPreview||!!host.closest('#clientApp:not(.hidden)'));
   const owner=role==='client'&&uid===c.profile_id;
   if(role==='client'&&!owner)return;
   void window.WhoopExport.mount(host,c.id,owner,active,false);
   const panel=host.querySelector('[data-whoop-export]');
-  if(panel)host.prepend(panel);
+  if(panel){host.prepend(panel);if(clientPreview){const note=document.createElement('p');note.textContent='Client preview: the client can upload a WHOOP ZIP or CSV when signed into their own account.';const b=document.createElement('button');b.type='button';b.className='btn primary';b.disabled=true;b.textContent='Upload WHOOP Data';panel.prepend(note,b);}}
  }
  const originalHealth=clientHealth;
  clientHealth=function(...args){const result=originalHealth.apply(this,args);attach(document.querySelector('#clientMain'),'clientView');return result;};
