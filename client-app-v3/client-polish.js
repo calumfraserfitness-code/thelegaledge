@@ -20,34 +20,44 @@ function simpleTrainingEnabled(){
  return !!id&&(state.data.coachingGuidance||[]).some(g=>g.client_id===id&&g.published&&g.category==='recovery'&&g.title==='Training display preference · simple logging');
 }
 const polishTraining=clientTraining;
+const pendingWorkoutEdits=new Map(),workoutSaveQueues=new Map(),workoutSaveTimers=new Map();
 clientTraining=function(){
- polishTraining();const client=state.client,user=state.user?.id;
+ polishTraining();const client=state.client,user=state.user?.id,role=state.role;
  if(!client)return;
  document.querySelectorAll('#clientMain form[data-exercise-log]').forEach(form=>{
  const session=state.data.sessions.find(r=>r.id===(form.dataset.trainingSession||state.selectedSessionId));
  const exercise=session&&exercisesForSession(session).find(r=>r.id===form.dataset.exerciseLog);if(!exercise)return;
- let chain=Promise.resolve(),pending=0;const manual=form.querySelector('button[type="submit"],button.btn.primary');
+ const draftKey=[user,client.id,state.role,session.id,exercise.id].join('|');
+ const stored=pendingWorkoutEdits.get(draftKey);if(stored)for(const [name,value] of stored.fields){const field=form.elements.namedItem(name);if(field)field.value=value;}
+ let pending=0;const manual=form.querySelector('button[type="submit"],button.btn.primary');
  const simple=simpleTrainingEnabled(),failedSets=new Set();
  const setManualVisible=visible=>{if(manual&&simple){manual.hidden=!visible;manual.style.display=visible?'':'none';manual.textContent=visible?'Retry saving':'Save sets';}};
- if(simple)setManualVisible(false);
+ if(simple)setManualVisible(!!stored);
  if(simple&&!form.querySelector('.set-save-status')){const status=document.createElement('p');status.className='set-save-status';status.setAttribute('role','status');status.textContent='Your sets save automatically.';form.append(status);}
- form.addEventListener('change',event=>{
- if(!event.target.matches('input'))return;const set=Number(event.target.name.split('_').pop());let rows;
+ const saveSet=(set)=>{
+ let rows;const stored=pendingWorkoutEdits.get(draftKey);
  const status=form.querySelector('.set-save-status');
- const active=()=>state.client?.id===client.id&&state.user?.id===user;
+ const active=()=>state.client?.id===client.id&&state.user?.id===user&&state.role===role;
+ if(!active())return;
  try{rows=workoutSetRows(exercise,session,new FormData(form),client).filter(r=>r.set_number===set&&(r.reps!==null||r.duration_seconds!==null));}catch(error){if(status)status.textContent=error.message;return;}
  if(!rows.length){if(status)status.textContent='Enter actual reps or seconds to save this set.';return;}
  if(status)status.textContent='Saving…';pending++;if(manual)manual.disabled=true;
- chain=chain.catch(()=>{}).then(async()=>{
+ const chain=(workoutSaveQueues.get(draftKey)||Promise.resolve()).catch(()=>{}).then(async()=>{
  try{
+ if(!active())return;
  const saved=state.preview?rows.map(r=>({...r,id:'sample-'+session.id+'-'+exercise.id+'-'+r.set_number})):await query('Autosave workout set',db.from('exercise_set_logs').upsert(rows,{onConflict:'client_id,training_session_id,program_exercise_id,set_number'}).select());
  if(saved.length!==rows.length||saved.some(r=>r.client_id!==client.id||r.training_session_id!==session.id||r.program_exercise_id!==exercise.id||r.set_number!==set))throw Error('Save was not confirmed.');
  if(!active())return;
  const keys=new Set(saved.map(r=>r.training_session_id+'|'+r.program_exercise_id+'|'+r.set_number));state.data.exerciseLogs=[...saved,...(state.data.exerciseLogs||[]).filter(r=>!keys.has(r.training_session_id+'|'+r.program_exercise_id+'|'+r.set_number))];
+ const latest=pendingWorkoutEdits.get(draftKey);if(stored&&latest){for(const [name,value] of stored.fields)if(name.endsWith('_'+set)&&latest.fields.get(name)===value)latest.fields.delete(name);if(!latest.fields.size)pendingWorkoutEdits.delete(draftKey);}
  window.WorkoutHistory?.refreshFocus(session);failedSets.delete(set);if(!failedSets.size)setManualVisible(false);if(status&&form.isConnected)status.textContent='Set '+set+' saved.';
  }catch(error){failedSets.add(set);if(active()&&form.isConnected){setManualVisible(true);if(status)status.textContent='Set '+set+' didn’t save. '+(simple?'Tap Retry saving.':'Use Save sets to retry.');}}finally{pending--;if(manual&&pending===0)manual.disabled=false;}
  });
- });
+ workoutSaveQueues.set(draftKey,chain);chain.finally(()=>{if(workoutSaveQueues.get(draftKey)===chain)workoutSaveQueues.delete(draftKey);});
+ };
+ const capture=(event,immediate)=>{if(!event.target.matches('input')||!/^\w+_\d+$/.test(event.target.name))return;const set=Number(event.target.name.split('_').pop());const fields=new Map(pendingWorkoutEdits.get(draftKey)?.fields||[]);for(const field of form.querySelectorAll('input'))if(field.name.endsWith('_'+set))fields.set(field.name,field.value);pendingWorkoutEdits.set(draftKey,{fields});const timerKey=draftKey+'|'+set;clearTimeout(workoutSaveTimers.get(timerKey));workoutSaveTimers.delete(timerKey);if(immediate)saveSet(set);else workoutSaveTimers.set(timerKey,setTimeout(()=>{workoutSaveTimers.delete(timerKey);saveSet(set);},350));};
+ form.addEventListener('input',event=>capture(event,false));form.addEventListener('change',event=>capture(event,true));
+ const submit=form.onsubmit;if(typeof submit==='function')form.onsubmit=async function(event){event.preventDefault();for(const [key,timer] of workoutSaveTimers)if(key.startsWith(draftKey+'|')){clearTimeout(timer);workoutSaveTimers.delete(key);}await (workoutSaveQueues.get(draftKey)||Promise.resolve()).catch(()=>{});if(state.user?.id!==user||state.client?.id!==client.id||state.role!==role)return;return submit.call(this,event);};
  });
 };
 const polishImportPanel=nutritionImportPanel;
