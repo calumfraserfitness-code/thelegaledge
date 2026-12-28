@@ -64,5 +64,8 @@ state.data.sessions=[{id:'cardio-a',week_id:cw.id,training_type:'cardio',title:'
  run(`clientTraining()`);
  assert.equal(doc.querySelector('[data-circuit-session="kb-a"] [name="reps_1"]').value,'16','Saved sets return on reopening');
  assert.equal(doc.querySelector('[data-circuit-session="kb-b"] [name="reps_1"]').value,'','Other session stays blank');
+ const reopened=doc.querySelector('[data-circuit-session="kb-a"] [name="reps_1"]');reopened.value='17';reopened.dispatchEvent(new dom.window.Event('input',{bubbles:true}));run('clientTraining()');
+ assert.equal(doc.querySelector('[data-circuit-session="kb-a"] [name="reps_1"]').value,'17','Unfinished typing survives immediate rerender');
+ await new Promise(r=>setTimeout(r,450));assert.equal(run(`state.data.exerciseLogs.find(l=>l.training_session_id==='kb-a'&&l.program_exercise_id==='kb-squat').reps`),17,'Typing autosaves even when the form was closed before blur');
  console.log('PASS full cardio screen: two-field assigned log, optional metrics, separate extras/history, save confirmation and unchanged prescription');dom.window.close();
 })().catch(e=>{console.error(e);dom.window.close();process.exitCode=1;});
