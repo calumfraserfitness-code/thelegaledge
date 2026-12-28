@@ -6,8 +6,9 @@ const types={mov:'video/quicktime',mp4:'video/mp4',webm:'video/webm'};
 let mounted;
 function target(){
  if(!state.user?.id||!state.client?.id||state.preview)return;
- if(state.role==='coach'&&state.clientTab==='overview')return document.querySelector('#clientWorkspaceBody #coachClientOverview');
- if(state.role==='client'&&state.user.id===state.client.profile_id&&['today','training'].includes(state.clientView)){const main=document.querySelector('#clientApp:not(.hidden) #clientMain');return state.clientView==='today'?(main?.querySelector('#personalCoachingHome')||main):main;}
+ const main=document.querySelector('#clientApp:not(.hidden) #clientMain');
+ if(main&&['today','training'].includes(state.clientView)&&(state.role==='coach'||(state.role==='client'&&state.user.id===state.client.profile_id)))return state.clientView==='today'?(main.querySelector('#personalCoachingHome')||main):main;
+ if(state.role==='coach'&&state.clientTab==='overview')return document.querySelector('#coachApp:not(.hidden) #clientWorkspaceBody #coachClientOverview')||(!main?document.querySelector('#clientWorkspaceBody #coachClientOverview'):null);
 }
 function add(parent,tag,label){
  const el=document.createElement(tag);el.textContent=label||'';parent.append(el);return el;
@@ -16,7 +17,7 @@ function action(parent,label,fn){
  const b=add(parent,'button',label);b.type='button';b.className='btn ghost';b.style.cssText='min-height:44px;white-space:normal;margin:4px 4px 4px 0;max-width:100%';b.onclick=fn;return b;
 }
 function sync(){
- const host=target(),id=state.client?.id,coach=state.role==='coach',key=[state.user?.id,id,state.role,state.clientView,state.clientTab].join('/');
+ const host=target(),id=state.client?.id,coach=state.role==='coach',clientFacing=!!host?.closest('#clientApp'),readOnlyPreview=coach&&clientFacing,key=[state.user?.id,id,state.role,state.clientView,state.clientTab].join('/');
  if(mounted&&host===mounted.host&&key===mounted.key&&(!mounted.visible||host?.contains(mounted.box)))return;
  mounted?.box.remove();mounted=null;
  if(!host||!host.children.length)return;
@@ -30,8 +31,11 @@ function sync(){
  if(!current()||error||!data||!Array.isArray(data.exercises))return;
  const keys=data.exercises.filter(k=>Object.hasOwn(names,k));if(!keys.length)return;
  mounted.visible=true;host.prepend(box);box.hidden=false;
- const head=add(box,'h3','Form checks');
- add(box,'p',coach?'Private videos shared by this client.':'Share one set if you already have a clip. Follow your current plan and hand restrictions. No extra lifts needed. Only you and your coach can view it. Up to 50 MB each.');
+ add(box,'h2',clientFacing?'Upload to your coach':'Client uploads');
+ const whoop=action(box,clientFacing?'Upload WHOOP data':'View WHOOP readings',()=>{if(!active())return;if(clientFacing){state.clientView='health';renderClient();}else{state.clientTab='connections';renderClientWorkspace();}});whoop.className='btn primary';whoop.style.width='100%';
+ add(box,'p',clientFacing?'Upload a WHOOP ZIP or CSV export. No Apple Health needed.':'Open the client’s private WHOOP import history.');
+ const head=add(box,'h3','Form videos');
+ add(box,'p',readOnlyPreview?'Client view preview. The client can choose and share videos when signed into his own account.':coach?'Private videos shared by this client.':'Choose an existing video from your phone, then tap Share with coach. Follow your current plan; no extra lifts needed. Up to 50 MB per video.');
  const note=add(box,'p');note.setAttribute('role','status');
  const list=add(box,'div');
  const refresh=action(box,'Refresh videos',load);
@@ -49,12 +53,13 @@ function sync(){
  const files=result.data.filter(f=>f.name.startsWith(k+'-'));
  if(files.length)count++;
  add(row,'strong',names[k]).style.display='block';
- if(!files.length&&coach)add(row,'small','Awaiting video');
+ if(!files.length)add(row,'small','Awaiting video');
+ if(readOnlyPreview){const previewButton=action(row,'Upload video',()=>{});previewButton.disabled=true;previewButton.title='The client uploads from their own account';}
  const status=add(row,'div');status.setAttribute('role','status');
  if(!coach){
  const input=add(row,'input');input.type='file';input.accept='video/mp4,video/quicktime,video/webm,.mov,.mp4,.webm';input.hidden=true;
- const choose=action(row,files.length?'Add another video':'Choose video',()=>input.click());
- choose.setAttribute('aria-label',choose.textContent+' for '+names[k]);
+ const choose=action(row,files.length?'Add another video':'Upload video',()=>input.click());
+ choose.className='btn primary';choose.setAttribute('aria-label',choose.textContent+' for '+names[k]);
  const preview=add(row,'div');
  input.onchange=()=>{
  const file=input.files[0];input.value='';if(!active()||!file)return;
@@ -97,7 +102,7 @@ function sync(){
  });
  }
  }
- head.textContent='Form checks · '+count+' of '+keys.length+' shared';note.textContent='';
+ head.textContent='Form videos · '+count+' of '+keys.length+' shared';note.textContent='';
  }catch{note.textContent='Could not load clips. Tap Refresh videos to retry.';}
  finally{refresh.disabled=false;}
  }
