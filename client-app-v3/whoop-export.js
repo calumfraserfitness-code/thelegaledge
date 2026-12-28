@@ -1,0 +1,165 @@
+/* WHOOP exports use local wall times. Keep them unchanged across coach time zones. */
+(()=>{
+'use strict';
+const fields={
+ 'Recovery %':['Recovery score %',100], 'HRV ms':['Heart rate variability (ms)',1500],
+ 'Resting HR bpm':['Resting heart rate (bpm)',300], 'Strain':['Day Strain',21,'Activity strain','Workout strain'],
+ 'Asleep min':['Asleep duration (min)',2880], 'Sleep %':['Sleep performance %',100],
+ 'Efficiency %':['Sleep efficiency %',100], 'Consistency %':['Sleep consistency %',100],
+ 'Sleep need min':['Sleep need (min)',2880], 'Sleep debt min':['Sleep debt (min)',2880],
+ 'REM min':['REM duration (min)',2880], 'Deep min':['Deep (SWS) duration (min)',2880],
+ 'Light min':['Light sleep duration (min)',2880], 'Awake min':['Awake duration (min)',2880],
+ 'In bed min':['In bed duration (min)',2880], 'Breaths/min':['Respiratory rate (rpm)',120],
+ 'SpO₂ %':['Blood oxygen %',100], 'Skin °C':['Skin temp (celsius)',50],
+ 'Duration min':['Duration (min)',10080], 'Avg HR bpm':['Average HR (bpm)',300],
+ 'Max HR bpm':['Max HR (bpm)',300], 'Energy kcal':['Energy burned (cal)',50000,'Energy burned (kcal)'],
+ ...Object.fromEntries(Array.from({length:6},(_,i)=>['Zone '+i+' %',['HR Zone '+i+' %',100]]))
+};
+function csv(raw){
+ const rows=[];let row=[],s='',quoted=false;
+ for(let i=0;i<raw.length;i++){
+  const c=raw[i];
+  if(c==='"'){if(quoted&&raw[i+1]==='"'){s+='"';i++;}else quoted=!quoted;}
+  else if(!quoted&&(c===','||c==='\n'||c==='\r')){row.push(s.trim());s='';if(c!==','){if(row.some(Boolean))rows.push(row);row=[];}}
+  else s+=c;
+ }
+ if(quoted)throw Error('Incomplete CSV. Please export again.');
+ row.push(s.trim());if(row.some(Boolean))rows.push(row);
+ return rows;
+}
+function parse(raw){
+ const rows=csv(raw),headers=(rows.shift()||[]).map(h=>h.toLowerCase());
+ const kind=headers.includes('workout start time')?'Workout':headers.includes('recovery score %')?'Cycle':headers.includes('sleep onset')&&headers.includes('asleep duration (min)')?'Sleep':null;
+ if(!kind)return [];
+ const key={Cycle:'cycle start time',Sleep:'sleep onset',Workout:'workout start time'}[kind];
+ const out=[];
+ for(const row of rows){
+  const read=h=>row[headers.indexOf(h.toLowerCase())]||'';
+  const date=read(key).replace(' ','T');
+  if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?$/.test(date)||row.length!==headers.length)throw Error('Unexpected WHOOP row or date. Use the original English export.');
+  const d=new Date(date+'Z');
+  if(!Number.isFinite(+d)||!d.toISOString().startsWith(date)||+d>Date.now()+86400000)throw Error('Check the dates in the export.');
+  const metrics={};
+  for(const [name,[header,max,...aliases]] of Object.entries(fields)){
+   const v=[header,...aliases].map(read).find(Boolean);
+   if(v&&/^\d+(\.\d+)?$/.test(v)&&Number(v)<=max)metrics[name]=Number(v);
+  }
+  if(!Object.keys(metrics).length)continue;
+  if(kind==='Workout')metrics.Activity=read('Activity name').slice(0,70)||'Workout';
+  if(kind==='Sleep')metrics.Type=/^(true|yes|1)$/i.test(read('Nap'))?'Nap':'Sleep';
+  out.push({kind,started:d.toISOString().slice(0,19),metrics});
+ }
+ return out;
+}
+async function extract(file){
+ if(file.size>20000000)throw Error('Choose a smaller export.');
+ if(!/\.zip$/i.test(file.name))return /\.csv$/i.test(file.name)&&!file.name.toLowerCase().includes('journal')?[await file.text()]:[];
+ const data=new Uint8Array(await file.arrayBuffer()),view=new DataView(data.buffer);
+ const u16=i=>view.getUint16(i,true),u32=i=>view.getUint32(i,true);
+ let end=data.length-22;
+ while(end>=0&&u32(end)!==0x06054b50)end--;
+ if(end<0||u16(end+10)>128)throw Error('Invalid ZIP');
+ let offset=u32(end+16),total=0;const files=[];
+ for(let i=0;i<u16(end+10);i++){
+  if(u32(offset)!==0x02014b50)throw Error('Invalid entry');
+  const len=u16(offset+28),name=new TextDecoder().decode(data.slice(offset+46,offset+46+len));
+  const local=u32(offset+42),method=u16(offset+10),size=u32(offset+20),expected=u32(offset+24);
+  offset+=46+len+u16(offset+30)+u16(offset+32);
+  if(!/(^|\/)(physiological_cycles|sleeps|workouts)\.csv$/i.test(name))continue;
+  const start=local+30+u16(local+26)+u16(local+28);
+  if(![0,8].includes(method)||start+size>data.length||expected>20000000)throw Error('Unsupported ZIP');
+  let stream=new Blob([data.slice(start,start+size)]).stream();
+  if(method===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'));
+  const reader=stream.getReader(),chunks=[];let bytes=0;
+  while(true){const {value,done}=await reader.read();if(done)break;total+=value.length;bytes+=value.length;if(total>20000000){await reader.cancel();throw Error('Export too large');}chunks.push(value);}
+  if(bytes!==expected)throw Error('Incomplete ZIP');
+  files.push(await new Blob(chunks).text());
+ }
+ return files;
+}
+function prepare(rows){
+ const unique=new Map();
+ for(const row of rows){const key=row.kind+row.started;unique.set(key,{...row,metrics:{...unique.get(key)?.metrics,...row.metrics}});}
+ return [...unique.values()].sort((a,b)=>b.started.localeCompare(a.started)).filter(r=>Date.parse(r.started+'Z')>=Date.now()-90*86400000).slice(0,900);
+}
+if(typeof window==='undefined'){module.exports={parse,prepare,extract};return;}
+function el(parent,tag,text,cls){
+ const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;parent.append(n);return n;
+}
+function show(root,rows){
+ if(!rows.length)return;
+ const grid=el(root,'div',null,'hub-data-grid');
+ const cycles=rows.filter(r=>r.kind==='Cycle'),sleep=rows.filter(r=>r.kind==='Sleep'&&r.metrics.Type!=='Nap');
+ for(const name of ['Recovery %','HRV ms','Resting HR bpm','Asleep min','Strain','Sleep %']){
+  const source=(sleep.length&&['Asleep min','Sleep %'].includes(name))?sleep:cycles;
+  const r=source.find(r=>typeof r.metrics[name]==='number');if(!r)continue;
+  const card=el(grid,'article');el(card,'small',name);el(card,'strong',String(r.metrics[name]));
+  const recent=source.filter(x=>+new Date(r.started+'Z')-Date.parse(x.started+'Z')<604800000&&typeof x.metrics[name]==='number');
+  el(card,'small',r.started.slice(0,10)+(recent.length>1?' · 7d avg '+(recent.reduce((a,x)=>a+x.metrics[name],0)/recent.length).toFixed(1):''));
+ }
+ for(const kind of ['Cycle','Sleep','Workout']){
+  const list=rows.filter(r=>r.kind===kind);if(!list.length)continue;
+  const group=el(root,'details',null,'hub-history');el(group,'summary',kind+' history · '+list.length);
+  for(const r of list){
+   const item=el(group,'details');item.style.padding='8px';
+   el(item,'summary',r.started.slice(0,16).replace('T',' ')+' · '+(r.metrics.Activity||r.metrics.Type||kind));
+   for(const [k,v] of Object.entries(r.metrics))el(item,'div',k+' · '+String(v));
+  }
+ }
+}
+window.WhoopExport={mount:async(host,id,owner,active,preview)=>{
+ if(!id||preview||!active())return;
+ const panel=document.createElement('section');panel.className='hub-detail';panel.dataset.whoopExport='';
+ const anchor=host.querySelector('.hub-recent,.hub-footer');if(anchor)anchor.before(panel);else host.append(panel);
+ const valid=()=>panel.isConnected&&active();
+ el(panel,'h2','WHOOP');const status=el(panel,'p','Loading readings…');const controls=el(panel,'div'),report=el(panel,'div');
+ const table=()=>db.from('whoop_exports');
+ const button=(label,fn)=>{const b=el(controls,'button',label,'btn ghost');b.type='button';b.onclick=fn;return b;};
+ async function refresh(){
+  try{
+   const {data,error}=await table().select('kind,started,metrics,imported_at').eq('client_id',id).order('started',{ascending:false}).limit(900);
+   if(!valid())return;if(error)throw error;
+   report.replaceChildren();controls.replaceChildren();
+   status.textContent=data.length?'Manual export · last uploaded '+new Date(Math.max(...data.map(x=>Date.parse(x.imported_at)))).toLocaleString()+' · times shown as recorded.':'No WHOOP data shared yet.';
+   show(report,data);
+   if(!owner)return;
+   el(controls,'p','Choose your WHOOP Data Export ZIP or English CSV files. Review before sharing with your coach. Journal entries stay out. Upload again each week to update.');
+   const input=el(controls,'input');input.type='file';input.multiple=true;input.accept='.csv,.zip';input.hidden=true;
+   const choose=button('Upload WHOOP Data',()=>input.click());
+   const info=el(controls,'p');info.setAttribute('role','status');
+   let pending=[];
+   const save=button('Share with my coach',async()=>{
+    if(!valid()||!pending.length)return;
+    save.disabled=choose.disabled=cancel.disabled=true;
+    try{
+     const imported_at=new Date().toISOString();
+     const result=await table().upsert(pending.map(r=>({...r,client_id:id,imported_at})),{onConflict:'client_id,owner_id,kind,started',defaultToNull:false}).select('started');
+     if(result.error||result.data.length!==pending.length)throw Error();
+     if(valid())await refresh();
+    }catch{info.textContent='Upload could not be confirmed. Retry safely with the same files.';save.disabled=choose.disabled=cancel.disabled=false;}
+   });
+   const cancel=button('Cancel',()=>{pending=[];info.textContent='';save.hidden=cancel.hidden=true;delete panel.dataset.pending;});
+   save.hidden=cancel.hidden=true;
+   input.onchange=async()=>{
+    if(!valid()||!input.files.length)return;
+    panel.dataset.pending='true';choose.disabled=true;save.hidden=cancel.hidden=true;info.textContent='Checking export…';
+    try{
+     const files=[...input.files];if(files.reduce((a,f)=>a+f.size,0)>20000000)throw Error();
+     const rows=[];for(const f of files)for(const csv of await extract(f))rows.push(...parse(csv));
+     pending=prepare(rows);if(!pending.length)throw Error();
+     info.textContent=['Cycle','Sleep','Workout'].map(k=>k+' records '+pending.filter(r=>r.kind===k).length).join(' · ')+' · '+pending.at(-1).started.slice(0,10)+' to '+pending[0].started.slice(0,10)+'. Confirm these are yours. Up to 900 records from the last 90 days. Matching records are replaced.';
+     save.hidden=cancel.hidden=false;
+    }catch{info.textContent='No import made. Choose the original English physiological_cycles.csv, sleeps.csv or workouts.csv from the last 90 days (20 MB max).';cancel.hidden=false;}
+    finally{choose.disabled=false;input.value='';}
+   };
+   if(data.length)button('Remove imported readings',async e=>{
+    if(panel.dataset.pending||!valid()||!confirm('Delete all your uploaded WHOOP readings from Legal Edge?'))return;
+    e.currentTarget.disabled=true;
+    try{const r=await table().delete().eq('client_id',id);if(r.error)throw r.error;if(valid())await refresh();}catch{status.textContent='Removal could not be confirmed. Refresh and retry.';}
+   });
+   delete panel.dataset.pending;
+  }catch{if(valid())status.textContent='Could not load WHOOP. Reopen Connections to retry.';}
+ }
+ await refresh();
+}};
+})();
