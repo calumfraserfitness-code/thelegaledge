@@ -30,7 +30,7 @@ function sync(){
  const keys=data.exercises.filter(k=>Object.hasOwn(names,k));
  box.hidden=false;
  const head=add(box,'h3','Form checks');
- add(box,'p',coach?'Private videos shared by this client.':'One set per exercise. Choose a short clip from your phone. Only you and your coach can view it. Up to 50 MB each.');
+ add(box,'p',coach?'Private videos shared by this client.':'Share one set if you already have a clip. Follow your current plan and hand restrictions. No extra lifts needed. Only you and your coach can view it. Up to 50 MB each.');
  const note=add(box,'p');note.setAttribute('role','status');
  const list=add(box,'div');
  const refresh=action(box,'Refresh videos',load);
