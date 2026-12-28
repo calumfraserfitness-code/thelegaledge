@@ -163,3 +163,31 @@ window.WhoopExport={mount:async(host,id,owner,active,preview)=>{
  await refresh();
 }};
 })();
+
+/* The final Health Reports layout supersedes the older Connections hub.
+   Wire the importer after the complete runtime has installed its view wrappers. */
+if(typeof window!=='undefined')setTimeout(()=>{
+ if(!window.WhoopExport||window.WhoopExport.routesInstalled||typeof state==='undefined'||typeof clientHealth!=='function'||typeof renderConnectionsHub!=='function'||typeof renderClientWorkspace!=='function')return;
+ window.WhoopExport.routesInstalled=true;
+ function attach(host,route){
+  const c=state.client,uid=state.user?.id,role=state.role,view=state[route];
+  if(!host||!c?.id||!uid||state.preview||host.querySelector('[data-whoop-export]'))return;
+  if(route==='clientTab'&&(role!=='coach'||view!=='connections'))return;
+  if(route==='clientView'&&(role!=='client'||view!=='health'))return;
+  const active=()=>host.isConnected&&!state.preview&&state.client?.id===c.id&&state.user?.id===uid&&state.role===role&&state[route]===view;
+  const owner=role==='client'&&uid===c.profile_id;
+  if(role==='client'&&!owner)return;
+  void window.WhoopExport.mount(host,c.id,owner,active,false);
+  const panel=host.querySelector('[data-whoop-export]');
+  if(panel)host.prepend(panel);
+ }
+ const originalHealth=clientHealth;
+ clientHealth=function(...args){const result=originalHealth.apply(this,args);attach(document.querySelector('#clientMain'),'clientView');return result;};
+ const originalHub=renderConnectionsHub;
+ renderConnectionsHub=function(host,own=false,...args){const result=originalHub.call(this,host,own,...args);if(!own&&host?.id==='clientWorkspaceBody')Promise.resolve(result).then(()=>attach(host,'clientTab')).catch(()=>{});return result;};
+ const originalWorkspace=renderClientWorkspace;
+ renderClientWorkspace=function(...args){const result=originalWorkspace.apply(this,args);const label=()=>{const tab=document.querySelector('#clientTabs [data-client-tab="connections"]');if(tab)tab.textContent='Health & WHOOP';};label();Promise.resolve(result).then(label).catch(()=>{});return result;};
+ // Handle an already-open health page during a soft refresh, without navigating.
+ if(state.role==='client'&&state.clientView==='health')attach(document.querySelector('#clientMain'),'clientView');
+ if(state.role==='coach'&&state.clientTab==='connections')attach(document.querySelector('#clientWorkspaceBody'),'clientTab');
+},0);
