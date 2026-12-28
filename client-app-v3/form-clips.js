@@ -32,8 +32,13 @@ function sync(){
  const keys=data.exercises.filter(k=>Object.hasOwn(names,k));if(!keys.length)return;
  mounted.visible=true;host.prepend(box);box.hidden=false;
  add(box,'h2',clientFacing?'Upload to your coach':'Client uploads');
- const whoop=action(box,clientFacing?'Upload WHOOP data':'View WHOOP readings',()=>{if(!active())return;if(clientFacing){state.clientView='health';renderClient();}else{state.clientTab='connections';renderClientWorkspace();}});whoop.className='btn primary';whoop.style.width='100%';
- add(box,'p',clientFacing?'Upload a WHOOP ZIP or CSV export. No Apple Health needed.':'Open the client’s private WHOOP import history.');
+ if(clientFacing){
+  const whoopHost=add(box,'div');whoopHost.style.marginBottom='12px';
+  void window.WhoopExport?.mount(whoopHost,id,!coach&&state.user.id===state.client.profile_id,active,readOnlyPreview);
+ }else{
+  const whoop=action(box,'View WHOOP readings',()=>{if(!active())return;state.clientTab='connections';renderClientWorkspace();});whoop.className='btn primary';whoop.style.width='100%';
+  add(box,'p','Open the client’s private WHOOP import history.');
+ }
  const head=add(box,'h3','Form videos');
  add(box,'p',readOnlyPreview?'Client view preview. The client can choose and share videos when signed into his own account.':coach?'Private videos shared by this client.':'Choose an existing video from your phone, then tap Share with coach. Follow your current plan; no extra lifts needed. Up to 50 MB per video.');
  const note=add(box,'p');note.setAttribute('role','status');
@@ -119,3 +124,4 @@ setTimeout(()=>{
  schedule();
 },0);
 })();
+
