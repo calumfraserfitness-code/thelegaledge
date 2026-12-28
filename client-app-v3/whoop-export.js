@@ -51,28 +51,32 @@ function parse(raw){
  }
  return out;
 }
+// Verify every matched ZIP entry including uncompressed exports.
+const crcTable=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let bit=0;bit<8;bit++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);return c>>>0;});
+function crcUpdate(crc,data){for(const b of data)crc=crcTable[(crc^b)&255]^(crc>>>8);return crc>>>0;}
 async function extract(file){
  if(file.size>20000000)throw Error('Choose a smaller export.');
  if(!/\.zip$/i.test(file.name))return /\.csv$/i.test(file.name)&&!file.name.toLowerCase().includes('journal')?[await file.text()]:[];
  const data=new Uint8Array(await file.arrayBuffer()),view=new DataView(data.buffer);
  const u16=i=>view.getUint16(i,true),u32=i=>view.getUint32(i,true);
  let end=data.length-22;
- while(end>=0&&u32(end)!==0x06054b50)end--;
- if(end<0||u16(end+10)>128)throw Error('Invalid ZIP');
- let offset=u32(end+16),total=0;const files=[];
+ while(end>=0&&(u32(end)!==0x06054b50||end+22+u16(end+20)!==data.length))end--;
+ if(end<0||u16(end+4)!==0||u16(end+6)!==0||u16(end+8)!==u16(end+10)||u16(end+10)>128)throw Error('Invalid ZIP');
+ let offset=u32(end+16),total=0;const files=[];if(offset>end||offset+u32(end+12)!==end)throw Error('Invalid ZIP directory');
  for(let i=0;i<u16(end+10);i++){
-  if(u32(offset)!==0x02014b50)throw Error('Invalid entry');
+  if(offset+46>end||u32(offset)!==0x02014b50)throw Error('Invalid entry');
   const len=u16(offset+28),name=new TextDecoder().decode(data.slice(offset+46,offset+46+len));
-  const local=u32(offset+42),method=u16(offset+10),size=u32(offset+20),expected=u32(offset+24);
+  const local=u32(offset+42),flags=u16(offset+8),method=u16(offset+10),checksum=u32(offset+16),size=u32(offset+20),expected=u32(offset+24);
   offset+=46+len+u16(offset+30)+u16(offset+32);
   if(!/(^|\/)(physiological_cycles|sleeps|workouts)\.csv$/i.test(name))continue;
+  if(offset>end||(flags&1)||local+30>end||u32(local)!==0x04034b50)throw Error('Invalid or encrypted ZIP entry');
   const start=local+30+u16(local+26)+u16(local+28);
   if(![0,8].includes(method)||start+size>data.length||expected>20000000)throw Error('Unsupported ZIP');
   let stream=new Blob([data.slice(start,start+size)]).stream();
   if(method===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'));
-  const reader=stream.getReader(),chunks=[];let bytes=0;
-  while(true){const {value,done}=await reader.read();if(done)break;total+=value.length;bytes+=value.length;if(total>20000000){await reader.cancel();throw Error('Export too large');}chunks.push(value);}
-  if(bytes!==expected)throw Error('Incomplete ZIP');
+  const reader=stream.getReader(),chunks=[];let bytes=0,crc=0xffffffff;
+  while(true){const {value,done}=await reader.read();if(done)break;total+=value.length;bytes+=value.length;if(total>20000000){await reader.cancel();throw Error('Export too large');}crc=crcUpdate(crc,value);chunks.push(value);}
+  if(bytes!==expected||((crc^0xffffffff)>>>0)!==checksum)throw Error('Incomplete or corrupted ZIP');
   files.push(await new Blob(chunks).text());
  }
  return files;

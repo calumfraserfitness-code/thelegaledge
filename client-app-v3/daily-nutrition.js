@@ -99,16 +99,52 @@
 
  // The guide is visible on the meal card for every client, independent of their saved units.
  // Pictures are illustrative, never a measurement or an instruction to substitute ingredients.
- function mealPhoto(meal,shown){
+ function mealPhotoKey(meal,shown){
   const n=String(shown.name||'').toLowerCase(),foods=(shown.ingredients||[]).map(i=>String(i.name||i.food||'').toLowerCase()).join(' '),all=n+' '+foods;
-  let photo='';
-  if(/yog(?:h)?urt/.test(n)&&/fruit|berr|granola/.test(all))photo='yogurt';
-  else if(/egg/.test(n)&&/toast|bread/.test(all)&&!/wrap|sandwich/.test(n))photo='eggs';
-  else if(/\boat(?:s|meal)?\b|porridge/.test(n))photo='oats';
-  else if(/chicken/.test(n)&&/rice/.test(all)&&!/wrap|soup|sandwich/.test(n))photo='chicken';
-  else if(/salmon/.test(n)&&/potato/.test(all))photo='salmon';
-  else if(/\bwrap\b/.test(n)&&!/egg|breakfast/.test(n))photo='wrap';
-  return photo?'<figure class="dn-meal-reference"><div class="dn-meal-photo dn-photo-'+photo+'" role="img" aria-label="Illustrative '+photo+' meal"></div><figcaption>Example photo · use your portions below</figcaption></figure>':'';
+  // Match the protein and starch actually assigned; never show the potato version for a rice swap.
+  if(/desk breakfast/.test(n)&&/protein bar|shake/.test(all))return 'desk';
+  if(/grab.and.go breakfast/.test(n)&&/protein shake/.test(all))return 'shake-oats';
+  if(/pasta/.test(n)&&/ground beef|meat sauce/.test(all))return 'beef-pasta';
+  if(/rotisserie chicken/.test(n))return 'rotisserie';
+  if(/burrito bowl/.test(n)&&/chicken/.test(all))return 'burrito';
+  if(/wrap/.test(n)&&/turkey/.test(all))return 'turkey-wrap';
+  if(/cottage cheese/.test(n)&&/fruit|apple/.test(all))return 'cottage';
+  if(/yog(?:h)?urt/.test(n)&&/skillet/.test(n)&&/turkey/.test(all))return 'turkey-skillet';
+  if(/protein bar/.test(n)&&/ready.to.drink|shake/.test(all))return 'bar-shake';
+  if(/yog(?:h)?urt/.test(n)&&/\boats?\b/.test(all))return 'yogurt-oats';
+  if(/yog(?:h)?urt/.test(n)&&/toast|raisin bran/.test(foods))return 'yogurt-toast';
+  if(/yog(?:h)?urt/.test(n)&&/walnuts/.test(foods))return 'yogurt-walnuts';
+  if(/yog(?:h)?urt/.test(n)&&/almonds/.test(foods))return 'yogurt-apple';
+  if(/yog(?:h)?urt/.test(n)&&/fruit|berr|banana/.test(all))return 'yogurt';
+  if(/egg/.test(n)&&/toast|bread/.test(all)&&!/wrap|sandwich/.test(n))return 'eggs';
+  if(/\boat(?:s|meal)?\b|porridge/.test(n))return 'oats';
+  if(/salmon/.test(all)&&/rice/.test(foods||n))return 'salmon-rice';
+  if(/salmon/.test(n)&&/potato/.test(all))return 'salmon';
+  if(/\bwraps?\b/.test(n)&&!/egg|breakfast/.test(n))return 'wrap';
+  if(/chicken/.test(all)&&!/wrap|soup|sandwich/.test(n)){
+   const starch=foods||n;
+   if(/\bpasta\b|penne/.test(starch))return 'chicken-pasta';
+   if(/quinoa/.test(starch))return 'chicken-quinoa';
+   if(/\brice\b/.test(starch))return 'chicken';
+   if(/sweet potato/.test(starch))return 'chicken-sweet';
+   if(/potato/.test(starch))return 'chicken-potato';
+  }
+  return '';
+ }
+ function mealPhoto(meal,shown){
+  const photo=mealPhotoKey(meal,shown);
+  return photo?'<figure class="dn-meal-reference"><div class="dn-meal-photo dn-photo-'+photo+'" role="img" aria-label="Illustrative '+esc(shown.name)+' meal"></div><figcaption>Example photo · use your portions below</figcaption></figure>':'';
+ }
+ function simplePrep(meal,shown){
+  const photo=mealPhotoKey(meal,shown);
+  if(!photo)return '';
+  let steps;
+  if(['desk','bar-shake','cottage','yogurt-apple','yogurt-walnuts','yogurt','yogurt-toast'].includes(photo))steps=['Gather the listed foods.','Portion using the amounts above; combine or pack separately.'];
+  else if(['shake-oats','yogurt-oats','oats'].includes(photo))steps=['Measure the listed oats, fruit and other ingredients.','Prepare the oats as directed on the package, then combine with the listed toppings or pack separately.'];
+  else if(['wrap','turkey-wrap'].includes(photo))steps=['Prepare the listed filling using cooked protein.','Fill and roll the wraps; pack any listed sides separately.'];
+  else if(photo==='eggs')steps=['Prepare the toast and fruit.','Cook the eggs through and serve with the listed portions.'];
+  else steps=['Prepare the listed protein, starch and vegetables.','Cook according to the recipe and package directions.','Serve or pack the listed portions together.'];
+  return '<ol class="dn-simple-prep">'+steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>';
  }
  function cardPortions(meal,shown){
   const items=(shown.ingredients||[]).map(cleanIngredient);
@@ -120,7 +156,7 @@
    const exact=original!==guide&&!visualNutritionEnabled()?'<small>'+esc(original)+'</small>':'';
    return '<li><span><b>'+esc(name)+'</b>'+ (i.weight_basis?'<small>'+esc(i.weight_basis)+'</small>':'')+'</span><span class="dn-portion-amount"><strong>'+esc(guide)+'</strong>'+exact+'</span></li>';
   });
-  return '<p class="dn-portion-label">Your portion · one serving</p><ul class="dn-visual-portions">'+rows.slice(0,4).join('')+'</ul>'+(rows.length>4?'<details class="dn-extra-portions"><summary>'+ (rows.length-4)+' more ingredients</summary><ul class="dn-visual-portions">'+rows.slice(4).join('')+'</ul></details>':'')+'<p class="dn-portion-note">Visual amounts are approximate. Use your saved recipe or package label for precise amounts.</p><span class="dn-legacy-portion-text" hidden>'+esc(shown.description)+'</span>';
+  return '<p class="dn-portion-label">Your portion · one serving</p><ul class="dn-visual-portions">'+rows.slice(0,4).join('')+'</ul>'+(rows.length>4?'<details class="dn-extra-portions"><summary>'+ (rows.length-4)+' more ingredient'+(rows.length===5?'':'s')+'</summary><ul class="dn-visual-portions">'+rows.slice(4).join('')+'</ul></details>':'')+'<p class="dn-portion-note">Visual amounts are approximate. Use your saved recipe or package label for precise amounts.</p><span class="dn-legacy-portion-text" hidden>'+esc(shown.description)+'</span>';
  }
  function openRoute(route){state.clientView=route;renderClient();}
  function foodBriefMarkup(plan,{coach=false}={}){
@@ -286,7 +322,7 @@
   }
   const quantities=shown.ingredients.map(cleanIngredient),rough=['household','visual'].includes(state.foodPortionView),batch=Number(state.mealBatchPortions||1);
   const ingredients=quantities.map(i=>{const guide=portionGuide(i,batch),amount=i.unit==='count'&&meal.source_system==='coach_portion_menu'?Number(i.quantity)*batch:rough?portionText(i,batch):scaledIngredientAmount(i,meal);return `<li><span>${esc(i.name)}${rough&&(guide?.basis||i.weight_basis)?`<small>${esc(guide?.basis||i.weight_basis)}</small>`:''}${rough&&guide?.note?`<small>${esc(guide.note)}</small>`:''}</span><strong>${esc(amount||'Ask coach for amount')}</strong></li>`;}).join('');
-  showSheet(`<span class="eyebrow">${esc(row.group||M.category(meal))}</span><h3 class="dn-recipe-title">${esc(shown.name)}</h3>${mealPhoto(meal,shown)}<p>${esc(shown.description)}</p><p>${esc(fullSummary(meal))} · per serving</p><p class="muted">${esc(meal.source_system?.includes('usda')?'USDA-based estimates; brands and preparation can vary.':'Nutrition from your coach’s saved recipe. Check product labels for allergens.')}</p><div class="dn-recipe-controls">${portionControls('dnUnits')}<label>Prepare servings<select id="dnBatch">${[1,2,3,4,7].map(n=>`<option ${Number(state.mealBatchPortions||1)===n?'selected':''}>${n}</option>`).join('')}</select></label><button class="btn ghost small" id="dnFavourite" ${!loaded?'disabled':''}>${star?'Saved recipe ✓':'Save favourite'}</button></div><h4>${rough?(state.foodPortionView==='visual'?'Rough visual guide':'Approximate household measures'):'Ingredients'}${batch>1?' · '+batch+' servings total':''}</h4>${rough?'<p class="dn-notice">These are estimates for the saved recipe. Eyed portions vary; the calories and macros shown are recipe estimates, not a measurement of what you eat.</p>':''}<ul class="dn-ingredients">${ingredients||'<li>Ingredient details not supplied. Ask your coach.</li>'}</ul>${rough&&!visualNutritionEnabled()?`<details class="dn-details"><summary>Original weighed ingredients</summary><ul class="dn-ingredients">${quantities.map(i=>`<li><span>${esc(i.name)}${i.weight_basis?`<small>${esc(i.weight_basis)}</small>`:''}</span><strong>${esc(scaledIngredientAmount(i,meal)||'Ask coach for amount')}</strong></li>`).join('')}</ul></details>`:''}${rough?'<details class="dn-details"><summary>About these portion guides</summary><p>Household measures and hand-sized portions are approximate. Food shape, thickness, brands and hand sizes vary. The original recipe remains your reference.</p><p><a href="https://fdc.nal.usda.gov/download-datasets/" target="_blank" rel="noopener noreferrer">USDA household measures ↗</a> · <a href="https://www.bda.uk.com/resource/food-facts-portion-sizes.html" target="_blank" rel="noopener noreferrer">Visual portion references ↗</a></p></details>':''}<h4>How to make it</h4>${rough?'<p class="muted">Use the approximate portions above with the recipe steps below.</p>':''}${meal.cooking_instructions?cookingStepsMarkup(visualCookingInstructions(meal.cooking_instructions)):meal.source_system==='coach_portion_menu'?'<p>'+esc(meal.preparation)+'</p>':'<p>Preparation instructions have not been supplied.</p>'}${meal.swaps?.length?`<details class="dn-details"><summary>Coach’s substitution notes</summary><p>${meal.swaps.map(s=>esc(humanValue(s))).join('<br>')}</p></details>`:''}<p class="muted">Batch quantities help with preparation. They do not multiply your food log or change your targets.</p>${sheet.returnSlot?'<button class="btn primary" id="dnChooseRecipe">Use this meal</button>':''}`, 'Recipe');
+  showSheet(`<span class="eyebrow">${esc(row.group||M.category(meal))}</span><h3 class="dn-recipe-title">${esc(shown.name)}</h3>${mealPhoto(meal,shown)}<p>${esc(shown.description)}</p><p>${esc(fullSummary(meal))} · per serving</p><p class="muted">${esc(meal.source_system?.includes('usda')?'USDA-based estimates; brands and preparation can vary.':'Nutrition from your coach’s saved recipe. Check product labels for allergens.')}</p><div class="dn-recipe-controls">${portionControls('dnUnits')}<label>Prepare servings<select id="dnBatch">${[1,2,3,4,7].map(n=>`<option ${Number(state.mealBatchPortions||1)===n?'selected':''}>${n}</option>`).join('')}</select></label><button class="btn ghost small" id="dnFavourite" ${!loaded?'disabled':''}>${star?'Saved recipe ✓':'Save favourite'}</button></div><h4>${rough?(state.foodPortionView==='visual'?'Rough visual guide':'Approximate household measures'):'Ingredients'}${batch>1?' · '+batch+' servings total':''}</h4>${rough?'<p class="dn-notice">These are estimates for the saved recipe. Eyed portions vary; the calories and macros shown are recipe estimates, not a measurement of what you eat.</p>':''}<ul class="dn-ingredients">${ingredients||'<li>Ingredient details not supplied. Ask your coach.</li>'}</ul>${rough&&!visualNutritionEnabled()?`<details class="dn-details"><summary>Original weighed ingredients</summary><ul class="dn-ingredients">${quantities.map(i=>`<li><span>${esc(i.name)}${i.weight_basis?`<small>${esc(i.weight_basis)}</small>`:''}</span><strong>${esc(scaledIngredientAmount(i,meal)||'Ask coach for amount')}</strong></li>`).join('')}</ul></details>`:''}${rough?'<details class="dn-details"><summary>About these portion guides</summary><p>Household measures and hand-sized portions are approximate. Food shape, thickness, brands and hand sizes vary. The original recipe remains your reference.</p><p><a href="https://fdc.nal.usda.gov/download-datasets/" target="_blank" rel="noopener noreferrer">USDA household measures ↗</a> · <a href="https://www.bda.uk.com/resource/food-facts-portion-sizes.html" target="_blank" rel="noopener noreferrer">Visual portion references ↗</a></p></details>':''}<h4>How to make it</h4>${simplePrep(meal,shown)}${mealPhotoKey(meal,shown)?'<details class="dn-details"><summary>Full recipe & preparation notes</summary>':''}${rough?'<p class="muted">Use the approximate portions above with the recipe steps below.</p>':''}${meal.cooking_instructions?cookingStepsMarkup(visualCookingInstructions(meal.cooking_instructions)):meal.source_system==='coach_portion_menu'?'<p>'+esc(meal.preparation)+'</p>':'<p>Preparation instructions have not been supplied.</p>'}${mealPhotoKey(meal,shown)?'</details>':''}${meal.swaps?.length?`<details class="dn-details"><summary>Coach’s substitution notes</summary><p>${meal.swaps.map(s=>esc(humanValue(s))).join('<br>')}</p></details>`:''}<p class="muted">Batch quantities help with preparation. They do not multiply your food log or change your targets.</p>${sheet.returnSlot?'<button class="btn primary" id="dnChooseRecipe">Use this meal</button>':''}`, 'Recipe');
   $('#dnUnits').onchange=e=>{saveUnits(e.target.value);paint();};$('#dnBatch').onchange=e=>{state.mealBatchPortions=Number(e.target.value);recipeSheet();};
   $('#dnFavourite').onclick=async e=>{
    const own=ownerKey();setBusy(e.currentTarget,true);
