@@ -123,9 +123,10 @@ window.WhoopExport={mount:async(host,id,owner,active,preview)=>{
    status.textContent=data.length?'Manual export · last uploaded '+new Date(Math.max(...data.map(x=>Date.parse(x.imported_at)))).toLocaleString()+' · times shown as recorded.':'No WHOOP data shared yet.';
    show(report,data);
    if(!owner)return;
+   el(controls,'p','In WHOOP: More → App Settings → Data Export → Create Export. Save the ZIP from the email to Files, then choose it here.');
    el(controls,'p','Choose your WHOOP Data Export ZIP or English CSV files. Review before sharing with your coach. Journal entries stay out. Upload again each week to update.');
    const input=el(controls,'input');input.type='file';input.multiple=true;input.accept='.csv,.zip';input.hidden=true;
-   const choose=button('Upload WHOOP Data',()=>input.click());
+   const choose=button('Upload WHOOP Data',()=>input.click());choose.className='btn primary';
    const info=el(controls,'p');info.setAttribute('role','status');
    let pending=[];
    const save=button('Share with my coach',async()=>{
@@ -182,6 +183,20 @@ if(typeof window!=='undefined')setTimeout(()=>{
   const panel=host.querySelector('[data-whoop-export]');
   if(panel){host.prepend(panel);if(clientPreview){const note=document.createElement('p');note.textContent='Client preview: the client can upload a WHOOP ZIP or CSV when signed into their own account.';const b=document.createElement('button');b.type='button';b.className='btn primary';b.disabled=true;b.textContent='Upload WHOOP Data';panel.prepend(note,b);}}
  }
+ if(typeof clientCheckin==='function'){
+  const originalCheckin=clientCheckin;
+  clientCheckin=function(...args){
+   const result=originalCheckin.apply(this,args),host=document.querySelector('#clientMain'),c=state.client,uid=state.user?.id;
+   if(!host||!c?.id||!uid||state.preview||state.role!=='client'||uid!==c.profile_id||state.clientView!=='checkin')return result;
+   const active=()=>host.isConnected&&state.client?.id===c.id&&state.user?.id===uid&&state.role==='client'&&state.clientView==='checkin';
+   Promise.resolve(db.from('form_video_requests').select('exercises').eq('client_id',c.id).maybeSingle()).then(r=>{
+    if(r.error||!r.data||!active()||host.querySelector('[data-whoop-export]'))return;
+    void window.WhoopExport.mount(host,c.id,true,active,false);
+    const panel=host.querySelector('[data-whoop-export]');if(panel)host.prepend(panel);
+   }).catch(()=>{});
+   return result;
+  };
+ }
  const originalHealth=clientHealth;
  clientHealth=function(...args){const result=originalHealth.apply(this,args);attach(document.querySelector('#clientMain'),'clientView');return result;};
  const originalHub=renderConnectionsHub;
@@ -192,3 +207,4 @@ if(typeof window!=='undefined')setTimeout(()=>{
  if(state.role==='client'&&state.clientView==='health')attach(document.querySelector('#clientMain'),'clientView');
  if(state.role==='coach'&&state.clientTab==='connections')attach(document.querySelector('#clientWorkspaceBody'),'clientTab');
 },0);
+
