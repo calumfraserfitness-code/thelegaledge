@@ -15,6 +15,7 @@
     "hevy.js",
     "onboarding-journey.js",
     "phone-connection.js",
+    "whoop-export.js",
     "connections-hub.js",
     "onboarding-profile.js",
     "onboarding-resources.js",
