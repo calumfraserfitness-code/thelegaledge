@@ -107,59 +107,69 @@ function show(root,rows){
   }
  }
 }
-window.WhoopExport={mount:async(host,id,owner,active,preview)=>{
- if(!id||preview||!active())return;
+window.WhoopExport={mount:async(host,id,owner,active,preview=false)=>{
+ if(!id||!active()||host.querySelector('[data-whoop-export]'))return;
  const panel=document.createElement('section');panel.className='hub-detail';panel.dataset.whoopExport='';
  const anchor=host.querySelector('.hub-recent,.hub-footer');if(anchor)anchor.before(panel);else host.append(panel);
  const valid=()=>panel.isConnected&&active();
- el(panel,'h2','WHOOP');const status=el(panel,'p','Loading readings…');const controls=el(panel,'div'),report=el(panel,'div');
+ el(panel,'h2','WHOOP');const status=el(panel,'p',preview?'Coach preview · test the picker only. Nothing is uploaded.':'Loading readings…');const controls=el(panel,'div'),report=el(panel,'div');
  const table=()=>db.from('whoop_exports');
  const button=(label,fn)=>{const b=el(controls,'button',label,'btn ghost');b.type='button';b.onclick=fn;return b;};
+ // Render the native file chooser immediately, rather than waiting on a database read.
+ // A visible native input also provides a fallback for mobile Safari and in-app browsers.
+ let pending=[],input,choose,info,save,cancel,remove;
+ if(owner||preview){
+  el(controls,'p',preview?'You can select a test file here. Only Ryan signing in to his own account can share his WHOOP readings.':'In WHOOP: More → App Settings → Data Export → Create Export. Save the ZIP from the email to Files, then choose it here.');
+  const label=el(controls,'label','WHOOP ZIP or CSV file');label.style.cssText='display:block;margin:8px 0';
+  input=el(label,'input');input.type='file';input.multiple=true;input.accept='.csv,.zip,text/csv,application/zip,application/x-zip-compressed';input.style.cssText='display:block;max-width:100%;width:100%;padding:10px 0';
+  choose=button(preview?'Test file picker (preview only)':'Upload WHOOP Data',()=>{if(valid())input.click();});choose.className='btn primary';choose.style.cssText='width:100%;min-height:44px';
+  info=el(controls,'p');info.setAttribute('role','status');
+  if(preview){
+   input.onchange=()=>{if(!valid()||!input.files.length)return;info.textContent='File picker works · '+input.files.length+' file(s) selected. Preview only — nothing uploaded or saved.';input.value='';};
+   return;
+  }
+  save=button('Share with my coach',async()=>{
+   if(!valid()||!owner||!pending.length)return;
+   save.disabled=choose.disabled=cancel.disabled=input.disabled=true;
+   try{
+    const imported_at=new Date().toISOString();
+    const result=await table().upsert(pending.map(r=>({...r,client_id:id,imported_at})),{onConflict:'client_id,owner_id,kind,started',defaultToNull:false}).select('started');
+    if(result.error||result.data.length!==pending.length)throw Error();
+    if(valid()){pending=[];delete panel.dataset.pending;save.hidden=cancel.hidden=true;info.textContent='WHOOP data shared with your coach.';await refresh();}
+   }catch{if(valid())info.textContent='Upload could not be confirmed. Retry safely with the same files.';}
+   finally{if(valid())save.disabled=choose.disabled=cancel.disabled=input.disabled=false;}
+  });
+  cancel=button('Cancel',()=>{pending=[];info.textContent='';input.value='';save.hidden=cancel.hidden=true;delete panel.dataset.pending;});
+  save.hidden=cancel.hidden=true;
+  input.onchange=async()=>{
+   if(!valid()||!input.files.length)return;
+   pending=[];panel.dataset.pending='true';choose.disabled=input.disabled=true;save.hidden=cancel.hidden=true;info.textContent='Checking export…';
+   try{
+    const files=[...input.files];if(files.reduce((a,f)=>a+f.size,0)>20000000)throw Error();
+    const rows=[];for(const f of files)for(const csv of await extract(f))rows.push(...parse(csv));
+    if(!valid())return;
+    pending=prepare(rows);if(!pending.length)throw Error();
+    info.textContent=['Cycle','Sleep','Workout'].map(k=>k+' records '+pending.filter(r=>r.kind===k).length).join(' · ')+' · '+pending.at(-1).started.slice(0,10)+' to '+pending[0].started.slice(0,10)+'. Confirm these are yours. Up to 900 records from the last 90 days. Matching records are replaced.';
+    save.hidden=cancel.hidden=false;
+   }catch{if(valid()){info.textContent='No import made. Choose the original English physiological_cycles.csv, sleeps.csv or workouts.csv from the last 90 days (20 MB max).';cancel.hidden=false;}}
+   finally{if(valid()){choose.disabled=input.disabled=false;input.value='';}}
+  };
+  remove=button('Remove imported readings',async e=>{
+   if(panel.dataset.pending||!valid()||!confirm('Delete all your uploaded WHOOP readings from Legal Edge?'))return;
+   const trigger=e.currentTarget;trigger.disabled=true;
+   try{const r=await table().delete().eq('client_id',id);if(r.error)throw r.error;if(valid())await refresh();}catch{if(valid())status.textContent='Removal could not be confirmed. Refresh and retry.';}
+   finally{if(valid())trigger.disabled=false;}
+  });remove.hidden=true;
+ }
  async function refresh(){
   try{
    const {data,error}=await table().select('kind,started,metrics,imported_at').eq('client_id',id).order('started',{ascending:false}).limit(900);
    if(!valid())return;if(error)throw error;
-   report.replaceChildren();controls.replaceChildren();
+   report.replaceChildren();
    status.textContent=data.length?'Manual export · last uploaded '+new Date(Math.max(...data.map(x=>Date.parse(x.imported_at)))).toLocaleString()+' · times shown as recorded.':'No WHOOP data shared yet.';
    show(report,data);
-   if(!owner)return;
-   el(controls,'p','In WHOOP: More → App Settings → Data Export → Create Export. Save the ZIP from the email to Files, then choose it here.');
-   el(controls,'p','Choose your WHOOP Data Export ZIP or English CSV files. Review before sharing with your coach. Journal entries stay out. Upload again each week to update.');
-   const input=el(controls,'input');input.type='file';input.multiple=true;input.accept='.csv,.zip';input.hidden=true;
-   const choose=button('Upload WHOOP Data',()=>input.click());choose.className='btn primary';
-   const info=el(controls,'p');info.setAttribute('role','status');
-   let pending=[];
-   const save=button('Share with my coach',async()=>{
-    if(!valid()||!pending.length)return;
-    save.disabled=choose.disabled=cancel.disabled=true;
-    try{
-     const imported_at=new Date().toISOString();
-     const result=await table().upsert(pending.map(r=>({...r,client_id:id,imported_at})),{onConflict:'client_id,owner_id,kind,started',defaultToNull:false}).select('started');
-     if(result.error||result.data.length!==pending.length)throw Error();
-     if(valid())await refresh();
-    }catch{info.textContent='Upload could not be confirmed. Retry safely with the same files.';save.disabled=choose.disabled=cancel.disabled=false;}
-   });
-   const cancel=button('Cancel',()=>{pending=[];info.textContent='';save.hidden=cancel.hidden=true;delete panel.dataset.pending;});
-   save.hidden=cancel.hidden=true;
-   input.onchange=async()=>{
-    if(!valid()||!input.files.length)return;
-    panel.dataset.pending='true';choose.disabled=true;save.hidden=cancel.hidden=true;info.textContent='Checking export…';
-    try{
-     const files=[...input.files];if(files.reduce((a,f)=>a+f.size,0)>20000000)throw Error();
-     const rows=[];for(const f of files)for(const csv of await extract(f))rows.push(...parse(csv));
-     pending=prepare(rows);if(!pending.length)throw Error();
-     info.textContent=['Cycle','Sleep','Workout'].map(k=>k+' records '+pending.filter(r=>r.kind===k).length).join(' · ')+' · '+pending.at(-1).started.slice(0,10)+' to '+pending[0].started.slice(0,10)+'. Confirm these are yours. Up to 900 records from the last 90 days. Matching records are replaced.';
-     save.hidden=cancel.hidden=false;
-    }catch{info.textContent='No import made. Choose the original English physiological_cycles.csv, sleeps.csv or workouts.csv from the last 90 days (20 MB max).';cancel.hidden=false;}
-    finally{choose.disabled=false;input.value='';}
-   };
-   if(data.length)button('Remove imported readings',async e=>{
-    if(panel.dataset.pending||!valid()||!confirm('Delete all your uploaded WHOOP readings from Legal Edge?'))return;
-    e.currentTarget.disabled=true;
-    try{const r=await table().delete().eq('client_id',id);if(r.error)throw r.error;if(valid())await refresh();}catch{status.textContent='Removal could not be confirmed. Refresh and retry.';}
-   });
-   delete panel.dataset.pending;
-  }catch{if(valid())status.textContent='Could not load WHOOP. Reopen Connections to retry.';}
+   if(remove)remove.hidden=!data.length;
+  }catch{if(valid())status.textContent='Could not load previous WHOOP readings. '+(owner?'You can still select your export and retry sharing.':'Reopen Connections to retry.');}
  }
  await refresh();
 }};
@@ -179,9 +189,9 @@ if(typeof window!=='undefined')setTimeout(()=>{
   const active=()=>host.isConnected&&!state.preview&&state.client?.id===c.id&&state.user?.id===uid&&state.role===role&&state[route]===view&&(!clientPreview||!!host.closest('#clientApp:not(.hidden)'));
   const owner=role==='client'&&uid===c.profile_id;
   if(role==='client'&&!owner)return;
-  void window.WhoopExport.mount(host,c.id,owner,active,false);
+  void window.WhoopExport.mount(host,c.id,owner,active,clientPreview);
   const panel=host.querySelector('[data-whoop-export]');
-  if(panel){host.prepend(panel);if(clientPreview){const note=document.createElement('p');note.textContent='Client preview: the client can upload a WHOOP ZIP or CSV when signed into their own account.';const b=document.createElement('button');b.type='button';b.className='btn primary';b.disabled=true;b.textContent='Upload WHOOP Data';panel.prepend(note,b);}}
+  if(panel)host.prepend(panel);
  }
  if(typeof clientCheckin==='function'){
   const originalCheckin=clientCheckin;
