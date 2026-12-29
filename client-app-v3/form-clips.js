@@ -25,13 +25,13 @@ function sync(){
  mounted={box,key,host,visible:false};
  const current=()=>mounted?.box===box&&host===target()&&state.client?.id===id&&key===[state.user?.id,id,state.role,state.clientView,state.clientTab].join('/');
  const active=()=>current()&&box.isConnected;
- const bucket=db.storage.from('form-clips');
  async function start(){
- const {data,error}=await db.from('form_video_requests').select('exercises').eq('client_id',id).maybeSingle();
+ const {data,error}=await db.from('form_video_requests').select('exercises,delivery_method').eq('client_id',id).maybeSingle();
  if(!current()||error||!data||!Array.isArray(data.exercises))return;
  const keys=data.exercises.filter(k=>Object.hasOwn(names,k));if(!keys.length)return;
  mounted.visible=true;host.prepend(box);box.hidden=false;
- add(box,'h2',clientFacing?'Upload to your coach':'Client uploads');
+ const imessage=data.delivery_method==='imessage';
+ add(box,'h2',imessage?(clientFacing?'Your coaching tools':'Client form checks'):(clientFacing?'Upload to your coach':'Client uploads'));
  if(clientFacing&&window.WhoopExport?.enabled(id)){
   const whoopHost=add(box,'div');whoopHost.style.marginBottom='12px';
   void window.WhoopExport?.mount(whoopHost,id,!coach&&state.user.id===state.client.profile_id,active,readOnlyPreview);
@@ -39,6 +39,14 @@ function sync(){
   const whoop=action(box,'View WHOOP readings',()=>{if(!active())return;state.clientTab='connections';renderClientWorkspace();});whoop.className='btn primary';whoop.style.width='100%';
   add(box,'p','Open the client’s private WHOOP import history.');
  }
+ if(imessage){
+  add(box,'h3','Form videos via iMessage');
+  add(box,'p',clientFacing?'Send these clips directly to Calum in your usual iMessage conversation. No upload is needed in this app. Follow your prescribed workout; no extra lifts needed.':'Review the requested form videos through your existing iMessage conversation. No in-app upload is expected.');
+  const requested=add(box,'ul');
+  for(const key of keys)add(requested,'li',names[key]);
+  return;
+ }
+ const bucket=db.storage.from('form-clips');
  const head=add(box,'h3','Form videos');
  add(box,'p',readOnlyPreview?'Client view preview. The client can choose and share videos when signed into his own account.':coach?'Private videos shared by this client.':'Choose an existing video from your phone, then tap Share with coach. Follow your current plan; no extra lifts needed. Up to 50 MB per video.');
  const note=add(box,'p');note.setAttribute('role','status');
