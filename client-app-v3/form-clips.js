@@ -32,10 +32,10 @@ function sync(){
  const keys=data.exercises.filter(k=>Object.hasOwn(names,k));if(!keys.length)return;
  mounted.visible=true;host.prepend(box);box.hidden=false;
  add(box,'h2',clientFacing?'Upload to your coach':'Client uploads');
- if(clientFacing){
+ if(clientFacing&&window.WhoopExport?.enabled(id)){
   const whoopHost=add(box,'div');whoopHost.style.marginBottom='12px';
   void window.WhoopExport?.mount(whoopHost,id,!coach&&state.user.id===state.client.profile_id,active,readOnlyPreview);
- }else{
+ }else if(!clientFacing&&window.WhoopExport?.enabled(id)){
   const whoop=action(box,'View WHOOP readings',()=>{if(!active())return;state.clientTab='connections';renderClientWorkspace();});whoop.className='btn primary';whoop.style.width='100%';
   add(box,'p','Open the client’s private WHOOP import history.');
  }

@@ -30,6 +30,7 @@ assert.equal(parse(csv)[0].metrics['Deep min'],75);assert.equal(parse(csv)[0].me
  host.innerHTML=w.exerciseCard({name:'Private assigned',video_url:'https://vimeo.com/1234567',image_url:'https://example.com/coach.jpg'});assert.match(host.querySelector('img').src,/coach.jpg/);
  assert(fs.statSync(require('path').join(__dirname,'../assets/lying-floor-knee-raise.webp')).size>1000);
  host.replaceChildren();let writes=0,readClient='';
+ w.state={client:{id:'test-client',whoop_enabled:true},preview:false};
  w.db={from(t){assert.equal(t,'whoop_exports');return {select(){return {eq(_,id){readClient=id;return {order(){return {limit:async()=>({data:rows,error:null})}}}}}},upsert(){writes++;throw Error('must not write')}}}};
  w.eval(fs.readFileSync(require.resolve('../whoop-export.js'),'utf8'));await w.WhoopExport.mount(host,'test-client',false,()=>true,false);
  assert.equal(readClient,'test-client');assert.equal(writes,0);assert.equal(host.querySelectorAll('.whoop-stage-row').length,2);assert.equal(host.querySelectorAll('.whoop-stage-card').length,4);assert.match(host.querySelector('.whoop-stage-panel').textContent,/Not recorded/);assert.match(host.querySelector('.whoop-stage-panel').textContent,/Partial/);assert.match(host.querySelector('.whoop-stage-panel').textContent,/0h 0m/);assert.equal(host.querySelectorAll('.whoop-stage-segment').length,6);

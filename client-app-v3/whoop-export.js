@@ -159,11 +159,13 @@ function show(root,rows){
   }
  }
 }
-window.WhoopExport={mount:async(host,id,owner,active,preview=false)=>{
- if(!id||!active()||host.querySelector('[data-whoop-export]'))return;
+// The coach-managed preference is read from the authenticated client's own record.
+function enabledForClient(id){return typeof state!=='undefined'&&!!id&&state.client?.id===id&&state.client.whoop_enabled===true&&!state.preview;}
+window.WhoopExport={enabled:enabledForClient,mount:async(host,id,owner,active,preview=false)=>{
+ if(!enabledForClient(id)||!active()||host.querySelector('[data-whoop-export]'))return;
  const panel=document.createElement('section');panel.className='hub-detail';panel.dataset.whoopExport='';
  const anchor=host.querySelector('.hub-recent,.hub-footer');if(anchor)anchor.before(panel);else host.append(panel);
- const valid=()=>panel.isConnected&&active();
+ const valid=()=>panel.isConnected&&active()&&enabledForClient(id);
  el(panel,'h2','WHOOP');const status=el(panel,'p',preview?'Coach preview · test the picker only. Nothing is uploaded.':'Loading readings…');const controls=el(panel,'div'),report=el(panel,'div');
  const table=()=>db.from('whoop_exports');
  const button=(label,fn)=>{const b=el(controls,'button',label,'btn ghost');b.type='button';b.onclick=fn;return b;};
@@ -171,7 +173,7 @@ window.WhoopExport={mount:async(host,id,owner,active,preview=false)=>{
  // A visible native input also provides a fallback for mobile Safari and in-app browsers.
  let pending=[],input,choose,info,save,cancel,remove;
  if(owner||preview){
-  el(controls,'p',preview?'You can select a test file here. Only Ryan signing in to his own account can share his WHOOP readings.':'In WHOOP: More → App Settings → Data Export → Create Export. Save the ZIP from the email to Files, then choose it here.');
+  el(controls,'p',preview?'You can select a test file here. Only the client signing in to their own account can share WHOOP readings.':'In WHOOP: More → App Settings → Data Export → Create Export. Save the ZIP from the email to Files, then choose it here.');
   const label=el(controls,'label','WHOOP ZIP or CSV file');label.style.cssText='display:block;margin:8px 0';
   input=el(label,'input');input.type='file';input.multiple=true;input.accept='.csv,.zip,text/csv,application/zip,application/x-zip-compressed';input.style.cssText='display:block;max-width:100%;width:100%;padding:10px 0';
   choose=button(preview?'Test file picker (preview only)':'Upload WHOOP Data',()=>{if(valid())input.click();});choose.className='btn primary';choose.style.cssText='width:100%;min-height:44px';
@@ -234,7 +236,7 @@ if(typeof window!=='undefined')setTimeout(()=>{
  window.WhoopExport.routesInstalled=true;
  function attach(host,route){
   const c=state.client,uid=state.user?.id,role=state.role,view=state[route];
-  if(!host||!c?.id||!uid||state.preview||host.querySelector('[data-whoop-export]'))return;
+  if(!host||!c?.id||!uid||!window.WhoopExport.enabled(c.id)||host.querySelector('[data-whoop-export]'))return;
   if(route==='clientTab'&&(role!=='coach'||view!=='connections'))return;
   const clientPreview=route==='clientView'&&role==='coach'&&!!host.closest('#clientApp:not(.hidden)');
   if(route==='clientView'&&((role!=='client'&&!clientPreview)||view!=='health'))return;
@@ -249,10 +251,10 @@ if(typeof window!=='undefined')setTimeout(()=>{
   const originalCheckin=clientCheckin;
   clientCheckin=function(...args){
    const result=originalCheckin.apply(this,args),host=document.querySelector('#clientMain'),c=state.client,uid=state.user?.id;
-   if(!host||!c?.id||!uid||state.preview||state.role!=='client'||uid!==c.profile_id||state.clientView!=='checkin')return result;
+   if(!host||!c?.id||!uid||!window.WhoopExport.enabled(c.id)||state.role!=='client'||uid!==c.profile_id||state.clientView!=='checkin')return result;
    const active=()=>host.isConnected&&state.client?.id===c.id&&state.user?.id===uid&&state.role==='client'&&state.clientView==='checkin';
    Promise.resolve(db.from('form_video_requests').select('exercises').eq('client_id',c.id).maybeSingle()).then(r=>{
-    if(r.error||!r.data||!active()||host.querySelector('[data-whoop-export]'))return;
+    if(r.error||!r.data||!active()||!window.WhoopExport.enabled(c.id)||host.querySelector('[data-whoop-export]'))return;
     void window.WhoopExport.mount(host,c.id,true,active,false);
     const panel=host.querySelector('[data-whoop-export]');if(panel)host.prepend(panel);
    }).catch(()=>{});
@@ -264,7 +266,7 @@ if(typeof window!=='undefined')setTimeout(()=>{
  const originalHub=renderConnectionsHub;
  renderConnectionsHub=function(host,own=false,...args){const result=originalHub.call(this,host,own,...args);if(!own&&host?.id==='clientWorkspaceBody')Promise.resolve(result).then(()=>attach(host,'clientTab')).catch(()=>{});return result;};
  const originalWorkspace=renderClientWorkspace;
- renderClientWorkspace=function(...args){const result=originalWorkspace.apply(this,args);const label=()=>{const tab=document.querySelector('#clientTabs [data-client-tab="connections"]');if(tab)tab.textContent='Health & WHOOP';};label();Promise.resolve(result).then(label).catch(()=>{});return result;};
+ renderClientWorkspace=function(...args){const id=state.client?.id,uid=state.user?.id,role=state.role;const result=originalWorkspace.apply(this,args);const label=()=>{if(state.client?.id!==id||state.user?.id!==uid||state.role!==role)return;const tab=document.querySelector('#clientTabs [data-client-tab="connections"]');if(tab)tab.textContent=window.WhoopExport.enabled(id)?'Health & WHOOP':'Health & devices';};label();Promise.resolve(result).then(label).catch(()=>{});return result;};
  // Handle an already-open health page during a soft refresh, without navigating.
  if(state.role==='client'&&state.clientView==='health')attach(document.querySelector('#clientMain'),'clientView');
  if(state.role==='coach'&&state.clientTab==='connections')attach(document.querySelector('#clientWorkspaceBody'),'clientTab');
