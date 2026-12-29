@@ -17,6 +17,11 @@ assert.match(d.querySelector('.lift-load-cue').textContent,/One 5 lb dumbbell/);
 assert(d.querySelector('.lift-effort input[name=rir_1]'),'Optional effort remains loggable');
 assert(!d.querySelector('.lift-effort').open);assert.equal(d.querySelector('form button').textContent,'Save sets');
 assert.equal(d.querySelector('.set-log-row>label input').name,'load_1');
+const originalHistory=w.state.data.exerciseLogs;w.state.data.exerciseLogs=[{client_id:'j',training_session_id:'last',program_exercise_id:'e',set_number:1,load:40,load_unit:'lb',reps:10,rir:2,performed_at:'2026-10-08'},{client_id:'j',training_session_id:'last',program_exercise_id:'e',set_number:2,load:40,load_unit:'lb',reps:11,rir:2,performed_at:'2026-10-08'}];
+let rx={id:'e',name:'Bench press',sets:2,reps:'8-12'};w.document.body.innerHTML=w.exerciseCard(rx,true);assert.equal(d.querySelectorAll('.lift-target')[0].textContent,'Aim 11 reps');assert.equal(d.querySelectorAll('.lift-target')[1].textContent,'Aim 12 reps');
+w.state.data.exerciseLogs.forEach(r=>r.reps=12);w.document.body.innerHTML=w.exerciseCard(rx,true);assert(d.querySelector('.lift-target').textContent.includes('45 lb × 8'));assert.equal(d.querySelector('[name=load_1]').value,'40','Suggestions never overwrite actual entries');
+w.state.data.exerciseLogs[1].rir=0;w.document.body.innerHTML=w.exerciseCard(rx,true);assert(!d.querySelector('.lift-target').textContent.includes('45 lb'));w.state.data.exerciseLogs[1].rir=2;w.document.body.innerHTML=w.exerciseCard({...rx,progression_notes:'Deload'},true);assert(!d.querySelector('.lift-target').textContent.includes('45 lb'));
+w.state.data.exerciseLogs=originalHistory;
 w.currentExerciseChoice=()=> 'Machine chest press';
 w.document.body.innerHTML=w.exerciseCard({id:'e',name:'Dumbbell bench press',sets:2,reps:'8'},true);
 assert(w.document.querySelector('.last-set').textContent.includes('No previous set logged'),'Different movement history must not follow a swap');
@@ -30,3 +35,4 @@ assert.deepStrictEqual([reduced.id,reduced.sets,reduced.reps,reduced.drop_sets,r
 assert.equal(w.exercisesForSession({...assigned,week_id:'regular'})[0].sets,3,'A copied session cannot carry a deload into the next week');
 assert.equal(lift.sets,3,'The shared programme is preserved');
 console.log('PASS: open set logging, weight before reps, unit conversion, latest-session-only and movement-specific history, ownership and current values preserved.');dom.window.close();
+
