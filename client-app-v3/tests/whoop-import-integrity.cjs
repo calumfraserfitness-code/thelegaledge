@@ -1,5 +1,7 @@
 const assert=require('node:assert/strict'),zlib=require('node:zlib'),{parse,prepare,extract}=require('../whoop-export.js'),{JSDOM}=require('jsdom'),fs=require('fs');
-const stamp=(days=0)=>new Date(Date.now()-days*86400000).toISOString().slice(0,19).replace('T',' ');
+// Freeze the fixture's clock so later replacements still match the original CSV timestamp.
+const fixtureNow=Date.now();
+const stamp=(days=0)=>new Date(fixtureNow-days*86400000).toISOString().slice(0,19).replace('T',' ');
 const cycle='Cycle start time,Recovery score %,Heart rate variability (ms),Resting heart rate (bpm),Day Strain\r\n'+stamp(1)+',70,58,52,10.8\r\n';
 const sleep='Sleep onset,Asleep duration (min),Sleep performance %,Nap\n'+stamp(1)+',420,91,false\n';
 const workout='Workout start time,Activity name,Duration (min),Average HR (bpm),Activity strain\n'+stamp(1)+',"Bike, indoor",30,135,9.3\n';
