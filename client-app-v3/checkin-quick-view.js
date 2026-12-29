@@ -19,8 +19,8 @@
  function goalPanel(goals,client){
   if(!goals.summary&&!goals.targets.length&&!goals.recap)return null;
   const box=document.createElement('details');box.className='checkin-goals';
-  box.innerHTML='<summary>Review your agreed goals</summary>'+(goals.summary?'<p class="cw-lines">'+esc(goals.summary)+'</p>':'')+
-   (goals.targets.length?'<ul>'+goals.targets.map(g=>'<li>'+esc(targetText(g,client))+'</li>').join('')+'</ul>':'')+
+  box.innerHTML='<summary>Review your agreed goals</summary>'+(goals.summary?'<details class="checkin-goal-notes"><summary>Full agreed plan</summary><p class="cw-lines">'+esc(goals.summary)+'</p></details>':'')+
+   (goals.targets.length?'<div class="checkin-goal-grid">'+goals.targets.map(g=>'<div class="checkin-goal-tile"><span>'+esc(g.title)+'</span>'+(targetText(g,client)!==g.title?'<strong>'+esc(targetText(g,client).replace(g.title+' · ',''))+'</strong>':'')+'</div>').join('')+'</div>':'')+
    (goals.recap?'<details><summary>Latest agreed call recap · '+esc(fmt(goals.recap.title.slice(13)))+'</summary><p class="cw-lines">'+esc(goals.recap.body)+'</p></details>':'');
   return box;
  }
@@ -32,8 +32,8 @@
   const recorded=lifts.filter(s=>s.status==='completed').length;
   section.innerHTML='<h2>Progress this week</h2><div class="checkin-counts">'+
    '<label>Strength sessions done<input name="strength_sessions_completed" type="number" min="0" max="28" step="1" inputmode="numeric" required>'+
-   (lifts.length?'<small>'+recorded+' logged · '+lifts.length+' assigned. Count sessions outside the app too.</small>':'<small>Count sessions outside the app too.</small>')+'</label>'+
-   '<label>Days on your food plan<input name="nutrition_days_on_plan" type="number" min="0" max="7" step="1" inputmode="numeric" required><small>Out of 7. An estimate is fine.</small></label></div>';
+   (lifts.length?'<small>'+recorded+' logged · '+lifts.length+' assigned. Include sessions outside the app.</small>':'<small>Include sessions outside the app.</small>')+'</label>'+
+   '<label>Days on your food plan<input name="nutrition_days_on_plan" type="number" min="0" max="7" step="1" inputmode="numeric" required><small>Out of 7</small></label></div>';
   const previous=(state.data.checkins||[]).filter(r=>r.client_id===client.id&&r.period_start<period)
    .sort((a,b)=>b.period_start.localeCompare(a.period_start))[0];
   const values=previous?.original_answers||{};
@@ -75,7 +75,7 @@
   }
   const main=document.createElement('section');
   main.className='checkin-main';
-  const progress=checkinSection('Weight, training & food',true), recoveryStep=checkinSection('Energy, sleep & stress'), notes=checkinSection('Tell Calum how it went');
+  const progress=checkinSection('Weight, training & food',true), recoveryStep=checkinSection('Energy, sleep & stress'), notes=checkinSection('Next week');
   const progressBody=progress.lastElementChild, notesBody=notes.lastElementChild;
   main.append(progress,recoveryStep,notes);
   if(client.track_weight!==false){
@@ -97,9 +97,8 @@
   form.checkinGoalSnapshot=[goals.summary,...goals.targets.map(g=>targetText(g,client))].filter(Boolean).join(' · ').slice(0,2000);
 
   notesBody.innerHTML=
-   '<label>How did training go?<textarea name="challenges" rows="2" maxlength="1200" required></textarea></label>'+
-   '<label>How did food go?<textarea name="food_summary" rows="2" maxlength="1200" required></textarea></label>'+
-   '<label>What’s your next step, or where can I help?<textarea name="next_week_availability" rows="2" maxlength="1200" required></textarea></label>';
+   '<label>One action for next week<textarea name="next_week_availability" rows="2" maxlength="1200" required></textarea></label>'+
+   '<details class="checkin-extra"><summary>Anything else? (optional)</summary><label>Training notes<textarea name="challenges" rows="2" maxlength="1200"></textarea></label><label>Food notes<textarea name="food_summary" rows="2" maxlength="1200"></textarea></label></details>';
   const recovery=document.createElement('fieldset');
   recovery.className='checkin-recovery';
   recovery.innerHTML='<legend>Recovery</legend>';

@@ -111,6 +111,7 @@ async function tick(){await new Promise(r=>setTimeout(r,0));}
  await tick();
  assert.match(doc.querySelector('[role=dialog]').textContent,/Chicken Caesar salad/);
  doc.querySelector('[data-dn-log-saved]').click();
+ const portionForm=doc.querySelector('#dnQuickForm');assert.equal(portionForm.elements.name.value,'Chicken Caesar salad');portionForm.elements.amount.value='1 bowl';portionForm.elements.amount_method.value='rough';portionForm.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));
  await tick();
  const loggedMeal=[...doc.querySelectorAll('.dn-log-row')].find(row=>row.textContent.includes('Chicken Caesar salad'));
  assert(loggedMeal?.classList.contains('dn-eaten'),'Saved meals can be logged without changing the assigned plan');
@@ -211,7 +212,7 @@ async function tick(){await new Promise(r=>setTimeout(r,0));}
  const choose=[...doc.querySelectorAll('[data-dn-choose]')].find(b=>b.closest('article').textContent.includes('Yogurt bowl'));choose.click();await tick();
  assert.equal(doc.querySelector('.dn-meal h3').textContent,'Yogurt bowl');
  assert.equal(run('state.data.mealAssignments[0].meal.name'),'Egg wrap');
- doc.querySelector('#dnQuickLog').click();const form=doc.querySelector('#dnQuickForm');form.elements.name.value='Fruit';form.elements.calories.value='100';form.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));await tick();
+ doc.querySelector('#dnQuickLog').click();const form=doc.querySelector('#dnQuickForm');form.elements.name.value='Fruit';form.elements.amount.value='1 piece';form.elements.amount_method.value='rough';form.elements.calories.value='100';form.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));await tick();
  assert.ok(doc.querySelector('.dn-intake strong').textContent.includes('100'));assert(!doc.querySelector('.dn-meals').textContent.includes('Fruit'),'Recorded extra food is not shown as a planned meal');
  run(`state.clientView='progress';renderClient();`);assert.ok(doc.querySelector('#dnProgressNav'));
  run(`state.client={...state.client,id:'other'};state.clientView='nutrition';renderClient();`);await tick();assert.equal(doc.querySelectorAll('.dn-eaten').length,0,'No previous client logs');assert(!doc.querySelector('.dn-optional-tracking').open,'Tracking UI does not carry over between clients');assert(!doc.querySelector('.dn-focus').textContent.includes('Repeat your office breakfast'));
@@ -223,8 +224,8 @@ async function tick(){await new Promise(r=>setTimeout(r,0));}
  doc.querySelector('#dnQuickLog').click();
  let simpleMeal=doc.querySelector('#dnQuickForm');
  assert(!simpleMeal.querySelector('details').open,'Meal details start collapsed');
- assert.deepEqual([...simpleMeal.querySelectorAll('[required]')].map(field=>field.name),['name']);
- simpleMeal.elements.name.value='Soup and bread';
+ assert.deepEqual([...simpleMeal.querySelectorAll('[required]')].map(field=>field.name),['name','amount','amount_method']);
+ simpleMeal.elements.name.value='Soup and bread';simpleMeal.elements.amount.value='1 bowl and 1 slice';simpleMeal.elements.amount_method.value='rough';
  failSave=true;simpleMeal.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));await tick();
  simpleMeal=doc.querySelector('#dnQuickForm');
  assert.equal(simpleMeal.elements.name.value,'Soup and bread','Failed quick log retains the name for retry');
@@ -279,3 +280,4 @@ async function tick(){await new Promise(r=>setTimeout(r,0));}
  console.log('PASS: full deferred modules, six destinations including Check-in, collapsed recipes/week, favourites, log/undo, swaps preserve assignments, quick logging, progress subnav, client reset, failed saves, backend reload and consent gates. DOM/backend mocks, not production browser evidence.');
  dom.window.close();
 })().catch(e=>{console.error(e);dom.window.close();process.exitCode=1;});
+

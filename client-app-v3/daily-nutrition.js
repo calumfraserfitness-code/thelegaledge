@@ -205,6 +205,8 @@
   const dailyTracking=dailyTrackingEnabled(),trackingFirst=dailyTracking&&typeof simpleTrainingEnabled==='function'&&simpleTrainingEnabled(),trackingOpen=keepOpen('.dn-optional-tracking'),datesOpen=keepOpen('.dn-history'),moreOpen=keepOpen('.dn-more-options'),unitsOpen=keepOpen('.dn-page-units');
 
   const m=current(),today=localCoachingDate(),eaten=m.rows.filter(r=>r.eaten).length,consumed=loaded&&eaten?M.totals(m.rows,true):Object.fromEntries(M.fields.map(k=>[k,null]));
+  const recordedComparison=(!visualOnly||dailyTracking)&&loaded&&eaten>0&&Number.isFinite(consumed.calories)&&Number.isFinite(m.targets.calories)&&m.targets.calories>0&&!m.range?Math.round(m.targets.calories-consumed.calories):null;
+  const calorieComparison=recordedComparison===null?'':`<section class="dn-calorie-comparison" aria-label="Recorded calories compared with agreed target"><div><small>Recorded</small><strong>${Math.round(consumed.calories).toLocaleString()} kcal</strong></div><div><small>Agreed target</small><strong>${Math.round(m.targets.calories).toLocaleString()} kcal</strong></div><div><small>${recordedComparison>=0?'Difference to target':'Recorded above target'}</small><strong>${Math.abs(recordedComparison).toLocaleString()} kcal</strong></div><p>Based only on logged food. Estimates vary; this is not a limit on eating.</p></section>`;
   const plannedRows=m.rows.filter(r=>! /^(quick|anywhere)-/.test(r.key));
   const planned=plannedRows.length?M.totals(plannedRows):Object.fromEntries(M.fields.map(k=>[k,null]));
   const menuDays=(state.data.nutritionDays||[]).filter(d=>d.week_id===m.week?.id&&d.nutrition_plan_id).sort((a,b)=>a.nutrition_date.localeCompare(b.nutrition_date));
@@ -222,7 +224,7 @@
    <div class="dn-date-row"><div><span class="dn-dot"></span><strong>${m.date===today?'Today':fmt(m.date,{weekday:'long'})}</strong><span>${fmt(m.date,{day:'numeric',month:'long'})}</span></div>${m.date!==firstDate?'<button class="text-btn" id="dnToday">'+(firstDate===today?'Back to today':'Back to first day')+'</button>':''}</div>
    <div class="dn-tracking-shortcuts"><button class="btn primary small" id="dnQuickLog" ${!loaded||busy?'disabled':''}>Log a meal</button><button class="btn ghost small" id="dnSavedMeals" ${!loaded||busy?'disabled':''}>My meals</button>${dailyTracking?'<button class="btn ghost small" id="dnAnywhere" type="button">Search foods & barcodes</button>':''}</div>
    <details class="dn-history" ${datesOpen?'open':''}><summary>View another day</summary>${menuPicker}<label class="dn-date-label">Choose date<input id="dnDate" type="date" value="${m.date}"></label></details>
-   ${nutritionFocusMarkup(dailyTracking)}
+   ${calorieComparison}${nutritionFocusMarkup(dailyTracking)}
    <div class="dn-section-heading"><h2>Planned meals</h2><button class="btn ghost small" id="dnLibrary" type="button">Find a recipe</button></div>
    <div class="dn-meals">${plannedRows.map(r=>{const shown=recipePresentation(r.meal);return `<article class="dn-meal ${dailyTracking&&r.eaten?'dn-eaten':''}"><div class="dn-meal-body"><div class="dn-meal-label"><span class="eyebrow">${esc(r.group)}</span>${dailyTracking&&r.eaten?'<span class="dn-status">'+(['household','visual'].includes(r.meal.portion?.method)?'Logged · estimated portion':'Logged')+'</span>':''}</div><h3>${esc(shown.name)}</h3>${mealPhoto(r.meal,shown)}${cardPortions(r.meal,shown)}${dailyTracking?`<p class="dn-meal-estimate">${esc(fullSummary(M.totals([r])))} · recipe estimate</p>`: ''}<div class="dn-meal-actions"><button class="btn ghost small" data-dn-recipe="${esc(r.key)}">Recipe & portions</button><button class="btn ghost small dn-swap-secondary" data-dn-swap="${esc(r.key)}" ${r.eaten?'disabled title="Undo the existing food record before swapping."':!loaded||busy?'disabled':''}>Swap meal</button>${dailyTracking?`<button class="btn ${r.eaten?'ghost':'primary'} small" data-dn-log="${esc(r.key)}" ${!loaded||busy?'disabled':''}>${r.eaten?'Undo log':'Log eaten'}</button>`:''}</div></div></article>`;}).join('')||`<div class="dn-empty"><h3>${m.day?'No recipes assigned for this day yet.':'No published meal schedule for this date.'}</h3><p>Browse your assigned recipes or ask Calum for help with your plan.</p><button class="btn ghost" id="dnEmptyLibrary">Choose a recipe</button></div>`}</div>
    ${weekdayPrepMarkup()}
@@ -271,7 +273,7 @@
    const slot=loaded&&current().rows.find(r=>!r.eaten&&r.group===row.group);
    sheet={type:'recipe',row,returnSlot:slot?.key};renderSheet();
   });
-  $('#dnIdeas')?.addEventListener('click',openIdeas);$('#dnAnywhere').onclick=()=>window.FoodAnywhere?.open();$('#dnQuickLog').onclick=()=>{sheet={type:'quick',slotKey:'quick-'+crypto.randomUUID()};quickLog();$('#dnQuickForm input')?.focus();};$('#dnRetry')?.addEventListener('click',()=>{loadError='';load();paint();});
+  $('#dnIdeas')?.addEventListener('click',openIdeas);$('#dnAnywhere')?.addEventListener('click',()=>window.FoodAnywhere?.open());$('#dnQuickLog')?.addEventListener('click',()=>{sheet={type:'quick',slotKey:'quick-'+crypto.randomUUID()};quickLog();$('#dnQuickForm input')?.focus();});$('#dnRetry')?.addEventListener('click',()=>{loadError='';load();paint();});
   if(recipeToOpen){
    const key=recipeToOpen;recipeToOpen=null;
    if(m.rows.some(row=>row.key===key))sheet={type:'recipe',slotKey:key};
@@ -406,7 +408,7 @@
    $('#dnNewSavedMeal').onclick=()=>{sheet={type:'savedMeals',creating:true};savedMealsSheet();$('#dnSavedMealForm input')?.focus();};
    $$('[data-dn-log-saved]').forEach(button=>button.onclick=()=>{
     const item=savedMeals[Number(button.dataset.dnLogSaved)];
-    save({key:'quick-'+crypto.randomUUID(),meal:item.meal_snapshot},true);
+    sheet={type:'quick',slotKey:'quick-'+crypto.randomUUID(),draft:{name:item.meal_snapshot.name}};quickLog();$('#dnQuickForm [name=amount]')?.focus();
    });
    $$('[data-dn-edit-saved]').forEach(button=>button.onclick=()=>{
     sheet={type:'savedMeals',editKey:savedMeals[Number(button.dataset.dnEditSaved)].recipe_key};savedMealsSheet();
@@ -449,20 +451,21 @@
  function quickLog(){
   const view=sheet,identity=ownerKey(),saved=favourites.filter(item=>item.recipe_key.startsWith('my-meal-')&&item.meal_snapshot?.name).slice(0,4);
   showSheet(`<form id="dnQuickForm" class="dn-meal-entry"><label>What did you eat?<input name="name" maxlength="200" required placeholder="e.g. Chicken Caesar salad" value="${esc(view.draft?.name||'')}"></label>
-   <button class="btn primary" ${busy?'disabled':''}>Log meal</button>${mealDetails(view.draft,view.detailsOpen)}</form>
+   <label>How much did you eat?<input name="amount" maxlength="120" required placeholder="e.g. 150 g, 1 bowl, 2 slices" value="${esc(view.draft?.amount||'')}"></label><label>How sure are you?<select name="amount_method" required><option value="" ${!view.draft?.amount_method?'selected':''}>Choose one</option><option value="exact" ${view.draft?.amount_method==='exact'?'selected':''}>I know the exact amount</option><option value="rough" ${view.draft?.amount_method==='rough'?'selected':''}>A rough estimate</option></select></label><button class="btn primary" type="button" id="dnFindNutrition" ${busy?'disabled':''}>Find nutrition & confirm portion</button><button class="btn ghost" type="submit" ${busy?'disabled':''}>Log without a nutrition match</button>${mealDetails(view.draft,view.detailsOpen)}</form>
    ${saved.length?`<section class="dn-quick-saved"><h3>From My meals</h3>${saved.map((item,index)=>`<button type="button" class="btn ghost small" data-dn-quick-saved="${index}" ${busy?'disabled':''}>Log ${esc(item.meal_snapshot.name)}</button>`).join('')}</section>`:''}`,'Log a meal');
   const form=$('#dnQuickForm');
+  $('#dnFindNutrition').onclick=()=>{if(!form.reportValidity()||busy||sheet!==view||ownerKey()!==identity)return;const data=Object.fromEntries(new FormData(form));if(!window.FoodAnywhere?.open)return toast('Food search is not available. You can enter nutrition from the label.','error');sheet=null;document.querySelector('.dn-sheet-overlay')?.remove();window.FoodAnywhere.open({query:data.name.trim(),amount:data.amount.trim(),method:data.amount_method});};
   form.onsubmit=event=>{
    event.preventDefault();
-   if(busy||sheet!==view||ownerKey()!==identity)return;
+   if(busy||sheet!==view||ownerKey()!==identity||!form.reportValidity())return;
    view.draft=Object.fromEntries(new FormData(form));
    view.draft.name=view.draft.name.trim();
    if(!view.draft.name){form.elements.name.focus();return;}
    view.detailsOpen=form.querySelector('details').open;
-   save({key:view.slotKey},true,{...view.draft,source_system:'client_quick_meal'});
+   save({key:view.slotKey},true,{...view.draft,preparation:[view.draft.amount,view.draft.preparation].filter(Boolean).join(' · '),portion:{method:view.draft.amount_method==='rough'?'visual':'weighed',note:view.draft.amount},source_system:'client_quick_meal'});
   };
   $$('[data-dn-quick-saved]').forEach(button=>button.onclick=()=>{
-   if(!busy&&sheet===view&&ownerKey()===identity)save({key:view.slotKey},true,saved[Number(button.dataset.dnQuickSaved)].meal_snapshot);
+   if(!busy&&sheet===view&&ownerKey()===identity){view.draft={name:saved[Number(button.dataset.dnQuickSaved)].meal_snapshot.name};quickLog();$('#dnQuickForm [name=amount]')?.focus();}
   });
  }
  window.DailyNutritionAccess={trackingEnabled:dailyTrackingEnabled,ideas:openIdeas,search:value=>openLibrary(null,value),context:()=>({...current(),loaded,owner:ownerKey()}),log:async(meal,servings=1)=>{if(!loaded||busy)throw Error('Wait for your food log to load.');const ok=await save({key:'anywhere-'+crypto.randomUUID(),servings},true,meal,servings);if(!ok)throw Error('Your food was not logged. Retry when your connection is available.');}};

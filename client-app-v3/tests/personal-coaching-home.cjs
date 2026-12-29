@@ -48,7 +48,7 @@ S.data.sessions=[
  assert.equal(root.querySelector('.pch-targets progress').value,50);
  assert.match(root.querySelector('.pch-targets').textContent,/11 lb to first milestone/);
  assert.equal([...root.querySelectorAll('.pch-goal-text li')].map(li=>li.textContent).join(' '),longGoal,'Legacy paragraphs display as readable points');
- assert.equal(root.querySelector('.pch-goal-text').closest('details'),null);
+ assert.equal(root.querySelector('.pch-goal-text').closest('details').open,false,'Full plan is available without overwhelming the home screen');
  assert(!root.textContent.includes('Peer session'));
  assert.match(root.querySelector('.pch-coaching').textContent,/154.3 lb/);
  assert(!root.textContent.includes('Private peer goal'));
@@ -96,3 +96,4 @@ S.data.sessions=[
  assert.equal(w.selectedMealDate,client.start_date);
  console.log('PASS simple Today, one next action, retained navigation, late-widget removal and plan/owner gates.');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>w.close());
+

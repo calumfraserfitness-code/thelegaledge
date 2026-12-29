@@ -50,3 +50,5 @@ details summary{cursor:pointer;font-weight:700;color:#9b7627}
 /* Each independently labelled exercise photo is a single square tile from a 4×2 atlas. */
 .rp-atlas .rp-photo-tile{position:relative;overflow:hidden;aspect-ratio:1/1;background:#eef0f2}
 .rp-atlas .rp-photo-tile img{position:absolute;width:400%;max-width:none;height:200%;aspect-ratio:auto;object-fit:fill;left:calc(-100% * var(--rp-col));top:calc(-100% * var(--rp-row))}
+
+.checkin-goal-grid,.pch-targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.checkin-goal-tile,.pch-targets li{border:1px solid var(--line,#dce1e8);padding:10px;border-radius:10px;display:grid;gap:4px}.checkin-goal-tile span{font-size:.77rem;color:var(--muted,#667085)}.checkin-goal-tile strong{font-size:1.04rem}.pch-goal-details,.checkin-goal-details{margin-top:10px}.pch-goal-details summary{cursor:pointer;font-weight:650}.lift-movement-guide summary .rp-visual{margin:0}.lift-movement-guide summary .rp-visual figcaption{display:none}

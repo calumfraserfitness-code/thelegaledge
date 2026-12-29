@@ -87,8 +87,7 @@
    const by=/^\d{4}-\d{2}-\d{2}$/.test(g.target_date||'')?'<small class="pch-target-date">By '+esc(fmt(g.target_date,{day:'numeric',month:'short',year:'numeric'}))+'</small>':'';
    return '<li><span>'+esc(g.title)+'</span>'+target+recorded+remaining+progress+by+'</li>';
   });
-  const goalContent=(goal?'<div class="pch-goal-text">'+coachingTextMarkup(goal)+'</div>':'')+
-   (targetRows.length?'<ul class="pch-targets" aria-label="Agreed targets">'+targetRows.join('')+'</ul>':'');
+  const goalContent=(targetRows.length?'<ul class="pch-targets" aria-label="Agreed targets">'+targetRows.join('')+'</ul>':'')+(goal?'<details class="pch-goal-details"><summary>Full agreed plan</summary><div class="pch-goal-text">'+coachingTextMarkup(goal)+'</div></details>':'');
   let call='<p class="pch-call-empty">No call scheduled</p>';
   if(upcoming){
    const stamp=new Date(upcoming.scheduled_at);

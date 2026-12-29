@@ -25,6 +25,12 @@
   const history=(state.data.exerciseLogs||[]).filter(r=>(!r.client_id||r.client_id===state.client?.id)&&r.training_session_id!==state.selectedSessionId&&(r.program_exercise_id===ex.id||(ex.exercise_bank_id&&r.exercise_bank_id===ex.exercise_bank_id))&&(r.exercise_name||ex.name)===choice).sort((a,b)=>String(b.performed_at).localeCompare(String(a.performed_at)));
   const last=history[0],prior=last?history.filter(r=>last.training_session_id?r.training_session_id===last.training_session_id:String(r.performed_at).slice(0,10)===String(last.performed_at).slice(0,10)):[];
   const targets=String(ex.reps||'').split(',').map(s=>s.trim());
+  const session=(state.data.sessions||[]).find(s=>s.id===state.selectedSessionId);const week=(state.data.weeks||[]).find(w=>w.id===session?.week_id);
+  const deload=!!(session?.source_metadata?.deload?.week_start&&session.source_metadata.deload.week_start===week?.week_start)||/deload|lighter|recovery/i.test(week?.title||'')||/deload|lighter|recovery/i.test(ex.progression_notes||'');
+  const range=String(ex.reps||'').trim().match(/^(\d+)\s*[-–]\s*(\d+)$/);
+  const top=range?Number(range[2]):null;
+  const allAtTop=!!top&&prior.length>=Number(ex.sets||1)&&Array.from({length:Number(ex.sets||1)},(_,i)=>prior.find(r=>Number(r.set_number)===i+1)).every(r=>r&&Number(r.reps)>=top&&r.rir!==null&&r.rir!==undefined&&Number(r.rir)>=1&&Number(r.load)>0);
+  const keepSameLoad=!allAtTop||deload||!!(ex.load&&String(ex.load).trim()&&!/^[-—]+$/.test(String(ex.load).trim()))||/hold|same weight|no increase/i.test(ex.progression_notes||'');
   form.querySelectorAll('.set-log-row').forEach(row=>{
    const reps=row.querySelector('input[name^="reps_"]'),load=row.querySelector('input[name^="load_"]');if(!reps)return;
    const set=Number(reps.name.split('_').at(-1)),saved=prior.find(r=>Number(r.set_number)===set);
@@ -32,22 +38,28 @@
    const note=document.createElement('small');note.className='last-set';
    const validLoad=saved?.load!==null&&saved?.load!==undefined&&saved?.load!==''&&Number.isFinite(Number(saved.load));
    const weight=validLoad?Number(saved.load)*((saved.load_unit||unit)===unit?1:unit==='lb'?2.2046226218:1/2.2046226218):null;
-   note.textContent=saved?'Last time: '+(weight===null?'':Number(weight.toFixed(1))+' '+unit+' × ')+(saved.reps??'—')+' reps · '+fmt(saved.performed_at):'No previous set logged';
+   note.textContent=saved?(weight===null?'':Number(weight.toFixed(1))+' '+unit+' × ')+(saved.reps??'—'):'No previous set logged';note.title=saved?'Previous: '+fmt(saved.performed_at):'No previous set logged';
    const prescribed=(targets.length===Number(ex.sets)?targets[set-1]:ex.reps)?.trim();
    const target=document.createElement('small');target.className='lift-target';
    target.textContent=prescribed?'Target: '+prescribed.replace(/^(\d+)\s*-\s*(\d+)/,'$1–$2').replace(/^(\d+(?:–\d+)?)(?=\s+each\b|$)/i,'$1 reps'):'';
    const setHeading=document.createElement('div');setHeading.className='lift-set-heading';
    const setLabel=row.querySelector('b');if(setLabel)setHeading.append(setLabel);
+   if(saved&&range&&!deload&&Number.isFinite(Number(saved.reps))&&Number(saved.reps)>0){
+    const low=Number(range[1]),high=Number(range[2]);
+    if(!keepSameLoad)target.textContent='If ready: '+Math.round((weight+(unit==='lb'?5:2.5))*10)/10+' '+unit+' × '+low;
+    else if(Number(saved.reps)<high&&!(saved.rir!==null&&saved.rir!==undefined&&Number(saved.rir)===0))target.textContent='Aim '+Math.min(high,Math.max(low,Number(saved.reps)+1))+' reps';
+    else target.textContent='Aim '+low+'–'+high+' reps';
+   }
    if(target.textContent)setHeading.append(target);
    row.prepend(setHeading,note);
    if(load){
     const weightLabel=load.closest('label');row.append(weightLabel);
-    load.setAttribute('inputmode','decimal');load.placeholder='—';
+    load.setAttribute('inputmode','decimal');load.placeholder=ex.load?'—':weight===null?'—':String(Math.round((!keepSameLoad?weight+(unit==='lb'?5:2.5):weight)*10)/10);
     if(weightLabel.firstChild?.nodeType===3)weightLabel.firstChild.textContent='Weight ('+unit+')';
     load.setAttribute('aria-label','Set '+set+' weight ('+unit+')');
    }
    row.append(reps.closest('label'));
-   reps.setAttribute('inputmode','numeric');reps.placeholder='—';
+   reps.setAttribute('inputmode','numeric');reps.placeholder=range?String(!keepSameLoad?Number(range[1]):saved&&Number(saved.reps)>0?Math.min(Number(range[2]),Math.max(Number(range[1]),Number(saved.reps)+(deload?0:1))):Number(range[1])):'—';
    reps.setAttribute('aria-label','Set '+set+' reps');
    const rir=row.querySelector('input[name^="rir_"]')?.closest('label');if(rir){const detail=document.createElement('details');detail.className='lift-effort';const summary=document.createElement('summary');summary.textContent='Effort (optional)';detail.append(summary,rir);row.append(detail);}
   });
@@ -55,6 +67,8 @@
    const cue=document.createElement('p');cue.className='lift-load-cue';
    cue.textContent='Prescribed load: '+ex.load;form.prepend(cue);
   }
+  const header=document.createElement('div');header.className='lift-table-head';header.innerHTML='<span>Set / aim</span><span>Previous</span><span>Weight ('+unit+')</span><span>Reps</span>';form.prepend(header);
+  const guide=template.content.querySelector('.rp-demo');if(guide){const disclosure=document.createElement('details');disclosure.className='lift-movement-guide';const summary=document.createElement('summary');const photo=guide.querySelector('.rp-visual');if(photo)summary.append(photo);const title=document.createElement('span');title.textContent='Exercise guide';summary.append(title);guide.before(disclosure);disclosure.append(summary,guide);}
   form.querySelector('button[type="submit"],button.btn.primary')?.replaceChildren(document.createTextNode('Save sets'));
   return template.innerHTML;
  };
