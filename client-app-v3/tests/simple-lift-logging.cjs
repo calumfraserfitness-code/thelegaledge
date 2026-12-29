@@ -12,12 +12,12 @@ assert(d.querySelector('.last-set').textContent.includes('9 reps44.1 lb'),'Previ
 assert(d.querySelectorAll('.last-set')[1].title.includes('No previous set logged'),'Do not mix in a different older session');
 assert.equal(d.querySelector('input[name=load_1]').value,'40','Actual current entries unchanged');
 assert.equal(d.querySelector('input[name=reps_1]').value,'8');
-assert.equal(d.querySelectorAll('.lift-target')[1].textContent,'10–12 reps');
+assert.equal(d.querySelectorAll('.lift-target')[1].textContent,'10 reps5 lb');
 assert.match(d.querySelector('.lift-load-cue').textContent,/One 5 lb dumbbell/);
 assert(d.querySelector('.lift-effort input[name=rir_1]'),'Optional effort remains loggable');
 assert(!d.querySelector('.lift-effort').open);assert.equal(d.querySelector('form button').textContent,'Save sets');
 assert.equal(d.querySelector('.le-lift-row>label input').name,'load_1');
-assert.deepEqual([...d.querySelectorAll('.lift-table-head span')].map(x=>x.textContent),['Set','Last reps','Suggested reps','Weight (lb)','Actual reps']);
+assert.deepEqual([...d.querySelectorAll('.lift-table-head span')].map(x=>x.textContent),['Set','Last set','Suggested set','Weight (lb)','Actual reps']);
 for(const row of d.querySelectorAll('.le-lift-row')){
  assert(!row.classList.contains('set-log-row'),'Legacy client grid cannot override the new row');
  assert.equal(row.querySelector(':scope > .le-lift-weight input').name.replace('load_',''),row.querySelector(':scope > .le-lift-reps input').name.replace('reps_',''),'Explicit weight and rep columns match the set');
@@ -29,9 +29,39 @@ for(const row of d.querySelectorAll('.le-lift-row')){
 }
 
 const originalHistory=w.state.data.exerciseLogs;w.state.data.exerciseLogs=[{client_id:'j',training_session_id:'last',program_exercise_id:'e',set_number:1,load:40,load_unit:'lb',reps:10,rir:2,performed_at:'2026-10-08'},{client_id:'j',training_session_id:'last',program_exercise_id:'e',set_number:2,load:40,load_unit:'lb',reps:11,rir:2,performed_at:'2026-10-08'}];
-let rx={id:'e',name:'Bench press',sets:2,reps:'8-12'};w.document.body.innerHTML=w.exerciseCard(rx,true);assert.equal(d.querySelectorAll('.lift-target')[0].textContent,'11 reps');assert.equal(d.querySelectorAll('.lift-target')[1].textContent,'12 reps');
-w.state.data.exerciseLogs.forEach(r=>r.reps=12);w.document.body.innerHTML=w.exerciseCard(rx,true);assert(d.querySelector('.lift-target').textContent.includes('8 repsIf ready: 45 lb'));assert.equal(d.querySelector('[name=load_1]').value,'40','Suggestions never overwrite actual entries');
+let rx={id:'e',name:'Bench press',sets:2,reps:'8-12'};w.document.body.innerHTML=w.exerciseCard(rx,true);assert.equal(d.querySelectorAll('.lift-target')[0].textContent,'11 reps40 lb');assert.equal(d.querySelectorAll('.lift-target')[1].textContent,'12 reps40 lb');
+w.state.data.exerciseLogs.forEach(r=>r.reps=12);w.document.body.innerHTML=w.exerciseCard(rx,true);assert(d.querySelector('.lift-target').textContent.includes('8 reps↑ 45 lb'));assert.equal(d.querySelector('[name=load_1]').value,'40','Suggestions never overwrite actual entries');
 w.state.data.exerciseLogs[1].rir=0;w.document.body.innerHTML=w.exerciseCard(rx,true);assert(!d.querySelector('.lift-target').textContent.includes('45 lb'));w.state.data.exerciseLogs[1].rir=2;w.document.body.innerHTML=w.exerciseCard({...rx,progression_notes:'Deload'},true);assert(!d.querySelector('.lift-target').textContent.includes('45 lb'));
+// Per-set prescriptions, unit-aware weight progression, failure and recovery.
+const rows=w.state.data.exerciseLogs;
+const readTargets=()=>[...d.querySelectorAll('.lift-target')].map(e=>e.textContent);
+rows[0].reps=7;rows[1].reps=10;rows[0].rir=2;rows[1].rir=2;
+w.document.body.innerHTML=w.exerciseCard({...rx,reps:'6–8,10–12'},true);
+assert.deepEqual(readTargets(),['8 reps40 lb','11 reps40 lb'],'Different prescribed ranges guide each set');
+rows[0].reps=8;rows[1].reps=12;w.document.body.innerHTML=w.exerciseCard({...rx,reps:'6–8,10–12'},true);
+assert.deepEqual(readTargets(),['6 reps↑ 45 lb','10 reps↑ 45 lb'],'Every set reaching its own ceiling triggers a modest load increase');
+rows[0].reps=5;rows[0].rir=0;w.document.body.innerHTML=w.exerciseCard(rx,true);
+assert.equal(readTargets()[0],'8 reps↓ 38 lb','Below-range max effort suggests easing load');
+rows[0].reps=10;rows[0].rir=null;rows[1].rir=null;w.document.body.innerHTML=w.exerciseCard(rx,true);
+assert.equal(readTargets()[0],'11 reps40 lb','No recorded effort: no automatic weight jump');
+rows.forEach(r=>{r.reps=12;r.rir=2;r.load=5;});
+w.document.body.innerHTML=w.exerciseCard(rx,true);assert(!readTargets()[0].includes('↑'),'No disproportionate jump for very light weights');
+w.document.body.innerHTML=w.exerciseCard({...rx,load:'One 5 lb dumbbell across hips'},true);
+assert.equal(readTargets()[0],'12 reps5 lb','Fixed equipment respected');
+w.document.body.innerHTML=w.exerciseCard({...rx,load:'5 lb each (10 lb combined), or lighter'},true);
+assert(readTargets()[0].includes('Up to 5 lb/hand'),'Ambiguous total never treated as additional load');
+w.document.body.innerHTML=w.exerciseCard({...rx,name:'Assisted pull-up'},true);
+assert(!readTargets()[0].includes('↑'),'Assistance weight does not progress like resistance');
+rows.forEach(r=>{r.load=40;r.reps=12;});
+w.state.data.sessions=[{id:'today',title:'Upper 1 · lighter session',notes:'Start 20–30% below normal'},{id:'last',title:'Upper 1'}];
+w.document.body.innerHTML=w.exerciseCard(rx,true);assert.equal(readTargets()[0],'8 reps30 lb','Session-level deload applies once');
+w.state.data.sessions[1].title='Upper 1 · lighter session';
+w.document.body.innerHTML=w.exerciseCard(rx,true);assert.equal(readTargets()[0],'8 reps40 lb','Do not repeatedly cut an already-deloaded weight');
+w.state.data.sessions=[];
+w.state.data.exerciseLogs=[];
+w.document.body.innerHTML=w.exerciseCard({...rx,name:'Lying knee raise'},true);assert.equal(readTargets()[0],'8 repsBodyweight','No invented weight for bodyweight exercise');
+w.document.body.innerHTML=w.exerciseCard(rx,true);assert.equal(readTargets()[0],'8 repsChoose light','No invented weight for first-time resistance exercise');
+w.state.client.weight_unit='kg';w.state.data.exerciseLogs=rows;rows.forEach(r=>{r.load=40;r.load_unit='kg';r.reps=12;r.rir=2;});w.document.body.innerHTML=w.exerciseCard(rx,true);assert.equal(readTargets()[0],'8 reps↑ 42.5 kg');w.state.client.weight_unit='lbs';
 w.state.data.exerciseLogs=originalHistory;
 w.currentExerciseChoice=()=> 'Machine chest press';
 w.document.body.innerHTML=w.exerciseCard({id:'e',name:'Dumbbell bench press',sets:2,reps:'8'},true);

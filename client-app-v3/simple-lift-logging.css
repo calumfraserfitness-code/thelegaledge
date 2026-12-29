@@ -28,7 +28,9 @@
 .simple-lift-log .last-set,.simple-lift-log .lift-target{grid-column:auto;display:block;min-width:0;margin:0;padding:0;background:none;border:0;border-radius:0;font-size:clamp(.76rem,2vw,.95rem);line-height:1.25;font-weight:750;text-align:center;overflow-wrap:anywhere}
 .simple-lift-log .last-set{color:#536477}
 .simple-lift-log .lift-target{color:#166747}
-.simple-lift-log .lift-last-weight,.simple-lift-log .lift-next-weight{display:block;font-size:.65rem;line-height:1.2;font-weight:600;margin-top:3px}
+.simple-lift-log .lift-last-weight,.simple-lift-log .lift-next-weight{display:block;font-size:clamp(.72rem,1.7vw,.88rem);line-height:1.15;font-weight:700;margin-top:3px}
+.simple-lift-log .lift-next-weight{color:#166747;font-weight:750}
+.simple-lift-log .lift-progression-cue{font-size:.77rem;line-height:1.35;color:#315f50;margin:.4rem 0 .65rem;padding:6px 8px;background:#edf6f1;border-radius:6px}
 .simple-lift-log .le-lift-row>label{min-width:0;display:block;margin:0}
 .simple-lift-log .le-lift-row>label input{display:block;width:100%;max-width:128px;min-width:0;box-sizing:border-box;font-size:16px;min-height:44px;margin:0 auto;padding:5px 2px;text-align:center;border:1px solid #aebdcc;border-radius:8px;background:#fff;color:#10283e;appearance:textfield;-moz-appearance:textfield}
 .simple-lift-log .le-lift-row>label input::-webkit-inner-spin-button,.simple-lift-log .le-lift-row>label input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
