@@ -89,7 +89,87 @@ function rpVisualMarkup(name,src,label='Video preview'){
  if(!src)return '';
  return `<figure class="rp-visual"><img src="${esc(src)}" alt="${esc(name)} — ${esc(label.toLowerCase())}" loading="lazy" decoding="async" referrerpolicy="no-referrer"><figcaption>${esc(label)}</figcaption></figure>`;
 }
-function rpDemoVisual(demo){return rpVisualMarkup(demo.name,demo.image||(!demo.sourceUrl?rpYoutubePoster(demo.id):null),demo.image?'Illustrative exercise reference':'Video preview');}
+// Original, movement-specific photo tiles; explicit ID mapping avoids variant substitutions.
+const rpPhotoSheets=[
+ [
+  "physitrack-calf-standing",
+  "physitrack-incline",
+  "physitrack-0",
+  "physitrack-1",
+  "physitrack-2",
+  "physitrack-3",
+  "physitrack-5",
+  "physitrack-4"
+ ],
+ [
+  "physitrack-supported-reverse-lunge",
+  "physitrack-supine-dead-bug",
+  "physitrack-shoulder-circles",
+  "physitrack-bodyweight-squat",
+  "physitrack-bird-dog",
+  "physitrack-bridge",
+  "physitrack-wall-sit",
+  "physitrack-kneeling-push-up"
+ ],
+ [
+  "physitrack-seated-thoracic",
+  "physitrack-front-plank",
+  "ms-source-0",
+  "ms-source-1",
+  "ms-source-2",
+  "ms-source-3",
+  "ms-source-4",
+  "ms-source-6"
+ ],
+ [
+  "ms-source-7",
+  "ms-source-8",
+  "ms-source-9",
+  "ms-source-10",
+  "ms-source-11",
+  "ms-source-12",
+  "ms-source-13",
+  "ms-source-14"
+ ],
+ [
+  "ms-source-15",
+  "ms-source-16",
+  "ms-source-17",
+  "ms-source-18",
+  "ms-source-19",
+  "ms-source-20",
+  "ms-source-21",
+  "ms-source-22"
+ ],
+ [
+  "verified-0",
+  "verified-1",
+  "verified-2",
+  "verified-3",
+  "verified-4",
+  "verified-5",
+  "verified-6",
+  "verified-7"
+ ],
+ [
+  "verified-8",
+  "verified-9",
+  "verified-10",
+  "verified-11",
+  "verified-12",
+  "glute-bridge-hold",
+  "ms-cable-lateral",
+  "ms-source-5"
+ ]
+];
+const rpExternalPhotos=Object.fromEntries(rpPhotoSheets.flatMap((ids,sheet)=>ids.map((id,tile)=>[id,{sheet:sheet+1,col:tile%4,row:Math.floor(tile/4)}])));
+function rpExternalPhotoMarkup(demo){
+ const photo=rpExternalPhotos[demo.id];if(!photo)return '';
+ // Replace the initial short-lever illustration with the visually reviewed long-lever pose.
+ if(demo.id==='verified-2')return `<figure class="rp-visual" data-exercise-photo="verified-2"><img src="./assets/exercise-long-lever-bridge.webp" alt="${esc(demo.name)} — long-lever illustrative movement reference" loading="lazy" decoding="async"><figcaption>Illustrative exercise reference · watch the movement guide for full technique</figcaption></figure>`;
+ return `<figure class="rp-visual rp-atlas" data-exercise-photo="${esc(demo.id)}"><div class="rp-photo-tile" style="--rp-col:${photo.col};--rp-row:${photo.row}"><img src="./assets/exercise-reference-${photo.sheet}.webp" alt="${esc(demo.name)} — illustrative movement reference" loading="lazy" decoding="async"></div><figcaption>Illustrative exercise reference · watch the movement guide for full technique</figcaption></figure>`;
+}
+function rpDemoVisual(demo){return rpExternalPhotoMarkup(demo)||rpVisualMarkup(demo.name,demo.image||(!demo.sourceUrl?rpYoutubePoster(demo.id):null),demo.image?'Illustrative exercise reference':'Video preview');}
 const rpDemoOptions = [
  {name:'Flat Machine Press or Flat Dumbbell Press',parts:['Machine chest press','Flat dumbbell bench press']},
  {name:'Chest Supported Row',parts:['Machine chest-supported row','Chest Supported Dumbbell Row']},

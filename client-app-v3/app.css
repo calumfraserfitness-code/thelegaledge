@@ -47,3 +47,6 @@ details summary{cursor:pointer;font-weight:700;color:#9b7627}
 .rp-visual[hidden]{display:none!important}.rp-visual img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#eef0f2}
 .rp-visual figcaption{padding:7px 10px;font-size:.75rem;color:#526174;line-height:1.3}
 @media(max-width:540px){.rp-visual{max-width:100%}}
+/* Each independently labelled exercise photo is a single square tile from a 4×2 atlas. */
+.rp-atlas .rp-photo-tile{position:relative;overflow:hidden;aspect-ratio:1/1;background:#eef0f2}
+.rp-atlas .rp-photo-tile img{position:absolute;width:400%;max-width:none;height:200%;aspect-ratio:auto;object-fit:fill;left:calc(-100% * var(--rp-col));top:calc(-100% * var(--rp-row))}
