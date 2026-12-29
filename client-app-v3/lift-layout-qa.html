@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Set logging layout QA</title>
+<link rel="stylesheet" href="./app-runtime.css?v=20261229-lift-grid-alignment"><link rel="stylesheet" href="./client-baseline.css?v=20261229-lift-grid-alignment">
+<style>body{margin:0;padding:16px;background:#f3f1eb}#clientMain{width:100%;max-width:1100px;margin:auto}.qa-case{margin:0 auto 24px;max-width:100%;background:white;padding:8px;box-sizing:border-box}.qa-case .exercise-card{margin:0;padding:12px}.qa-status{font-size:14px;color:#20364a;margin:0 0 8px}#qa-result{font-weight:bold;max-width:1100px;margin:auto;padding:8px 0}.qa-case h2{font-size:14px;margin:0;padding:4px}</style>
+</head><body><h1>Set logging layout check</h1><p id="qa-result" role="status">Checking…</p><main id="clientMain"></main>
+<script>
+/* Fictional data only. No account, API, database or save requests. */
+const state={client:{id:'qa',weight_unit:'lbs'},selectedSessionId:'today',data:{exerciseLogs:[10,11,12].map((reps,i)=>({client_id:'qa',training_session_id:'previous',program_exercise_id:'example',set_number:i+1,load:40,load_unit:'lb',reps,rir:2,performed_at:'2026-01-01'}))}};
+const fmt=s=>s,exerciseTrackingMode=()=> 'reps';
+let exerciseCard=(ex)=>'<article class="exercise-card"><div class="exercise-title"><h3>Example exercise</h3></div><details><summary>Log my sets</summary><form class="set-log" data-exercise-log="example">'+[1,2,3].map(i=>'<div class="set-log-row"><b>Set '+i+'</b><label>Reps<input name="reps_'+i+'" type="number" value="'+(i===1?'11':'')+'"></label><label>Weight<input name="load_'+i+'" type="number" value="40"></label><label>RIR<input name="rir_'+i+'" type="number"></label></div>').join('')+'<button type="button" class="btn primary">Save sets</button></form></details></article>';
+</script><script src="./simple-lift-logging.js"></script><script>
+for(const width of [320,390,1100]){
+ const panel=document.createElement('section');panel.className='qa-case';panel.style.width=width+'px';
+ panel.innerHTML='<h2>'+width+'px layout</h2><p class="qa-status"></p>'+exerciseCard({id:'example',sets:3,reps:'8-12'},true);
+ document.getElementById('clientMain').append(panel);
+}
+const mid=r=>(r.left+r.right)/2,midY=r=>(r.top+r.bottom)/2;
+function validate(){
+ let every=true;
+ for(const panel of document.querySelectorAll('.qa-case')){
+ const header=panel.querySelector('.lift-table-head'),form=panel.querySelector('form');
+ const hx=[...header.children].map(c=>mid(c.getBoundingClientRect()));
+ let errors=[];
+ for(const row of form.querySelectorAll('.le-lift-row')){
+ const cells=['.lift-set-heading','.last-set','.lift-target','.le-lift-weight input','.le-lift-reps input'].map(s=>row.querySelector(s));
+ const rs=cells.map(c=>c.getBoundingClientRect());
+ rs.forEach((rect,i)=>{if(Math.abs(mid(rect)-hx[i])>1.5)errors.push('column '+(i+1)+' not aligned');if(Math.abs(midY(rect)-midY(rs[0]))>1.5)errors.push('row not aligned');});
+ if(row.scrollWidth>row.clientWidth+1)errors.push('row overflow');
+ if(row.querySelectorAll(':scope > label input').length!==2)errors.push('incorrect number of inputs');
+ }
+ if(form.scrollWidth>form.clientWidth+1)errors.push('form overflow');
+ const status=panel.querySelector('.qa-status');status.textContent=(errors.length?'FAIL: '+[...new Set(errors)].join(', '):'PASS: all five columns aligned; two entry fields per set; no overflow')+' ('+Math.round(form.getBoundingClientRect().width)+'px form)';
+ every=every&&!errors.length;
+ }
+ document.getElementById('qa-result').textContent=every?'PASS — all layouts aligned':'FAIL — layout regression';
+}
+requestAnimationFrame(validate);window.addEventListener('resize',validate);
+</script></body></html>

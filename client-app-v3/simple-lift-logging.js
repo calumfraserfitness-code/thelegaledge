@@ -33,6 +33,7 @@
   const keepSameLoad=!allAtTop||deload||!!(ex.load&&String(ex.load).trim()&&!/^[-—]+$/.test(String(ex.load).trim()))||/hold|same weight|no increase/i.test(ex.progression_notes||'');
   form.querySelectorAll('.set-log-row').forEach(row=>{
    const reps=row.querySelector('input[name^="reps_"]'),load=row.querySelector('input[name^="load_"]');if(!reps)return;
+   row.classList.replace('set-log-row','le-lift-row');
    const set=Number(reps.name.split('_').at(-1)),saved=prior.find(r=>Number(r.set_number)===set);
    row.querySelector('.last-set')?.remove();
    const note=document.createElement('small');note.className='last-set';
@@ -55,12 +56,12 @@
    if(!target.textContent)target.textContent='—';
    row.prepend(setHeading,note,target);
    if(load){
-    const weightLabel=load.closest('label');row.append(weightLabel);
+    const weightLabel=load.closest('label');weightLabel.classList.add('le-lift-weight');row.append(weightLabel);
     load.setAttribute('inputmode','decimal');load.placeholder='—';
     for(const node of [...weightLabel.childNodes])if(node!==load)node.remove();
     load.setAttribute('aria-label','Set '+set+' weight ('+unit+')');
    }
-   const repsLabel=reps.closest('label');for(const node of [...repsLabel.childNodes])if(node!==reps)node.remove();row.append(repsLabel);
+   const repsLabel=reps.closest('label');repsLabel.classList.add('le-lift-reps');for(const node of [...repsLabel.childNodes])if(node!==reps)node.remove();row.append(repsLabel);
    reps.setAttribute('inputmode','numeric');reps.placeholder='—';
    reps.setAttribute('aria-label','Set '+set+' reps');
    const rir=row.querySelector('input[name^="rir_"]')?.closest('label');if(rir){const detail=document.createElement('details');detail.className='lift-effort';const summary=document.createElement('summary');summary.textContent='Effort (optional)';detail.append(summary,rir);row.append(detail);}
@@ -69,7 +70,7 @@
    const cue=document.createElement('p');cue.className='lift-load-cue';
    cue.textContent='Prescribed load: '+ex.load;form.prepend(cue);
   }
-  const header=document.createElement('div');header.className='lift-table-head';header.innerHTML='<span>Set</span><span>Last reps</span><span aria-label="Recommended reps">Suggested reps</span><span>Weight ('+unit+')</span><span>Actual reps</span>';const firstRow=form.querySelector('.set-log-row');if(firstRow)firstRow.before(header);
+  const header=document.createElement('div');header.className='lift-table-head';header.innerHTML='<span>Set</span><span>Last reps</span><span aria-label="Recommended reps">Suggested reps</span><span>Weight ('+unit+')</span><span>Actual reps</span>';const firstRow=form.querySelector('.le-lift-row');if(firstRow)firstRow.before(header);
   const guide=template.content.querySelector('.rp-demo');if(guide){const disclosure=document.createElement('details');disclosure.className='lift-movement-guide';const summary=document.createElement('summary');const photo=guide.querySelector('.rp-visual');if(photo)summary.append(photo);const title=document.createElement('span');title.textContent='Exercise guide';summary.append(title);guide.before(disclosure);disclosure.append(summary,guide);}
   form.querySelector('button[type="submit"],button.btn.primary')?.replaceChildren(document.createTextNode('Save sets'));
   return template.innerHTML;

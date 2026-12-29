@@ -16,9 +16,11 @@ assert.equal(d.querySelectorAll('.lift-target')[1].textContent,'10–12 reps');
 assert.match(d.querySelector('.lift-load-cue').textContent,/One 5 lb dumbbell/);
 assert(d.querySelector('.lift-effort input[name=rir_1]'),'Optional effort remains loggable');
 assert(!d.querySelector('.lift-effort').open);assert.equal(d.querySelector('form button').textContent,'Save sets');
-assert.equal(d.querySelector('.set-log-row>label input').name,'load_1');
+assert.equal(d.querySelector('.le-lift-row>label input').name,'load_1');
 assert.deepEqual([...d.querySelectorAll('.lift-table-head span')].map(x=>x.textContent),['Set','Last reps','Suggested reps','Weight (lb)','Actual reps']);
-for(const row of d.querySelectorAll('.set-log-row')){
+for(const row of d.querySelectorAll('.le-lift-row')){
+ assert(!row.classList.contains('set-log-row'),'Legacy client grid cannot override the new row');
+ assert.equal(row.querySelector(':scope > .le-lift-weight input').name.replace('load_',''),row.querySelector(':scope > .le-lift-reps input').name.replace('reps_',''),'Explicit weight and rep columns match the set');
  assert.equal(row.querySelectorAll(':scope > label input').length,2,'Exactly two visible entry fields');
  assert.equal(row.querySelectorAll(':scope > label input[name^=reps_]').length,1,'One actual rep input');
  assert.equal(row.querySelector(':scope > .lift-target').querySelectorAll('input').length,0,'Recommendation read-only');
