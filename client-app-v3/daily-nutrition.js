@@ -107,7 +107,7 @@
   if(/pasta/.test(n)&&/ground beef|meat sauce/.test(all))return 'beef-pasta';
   if(/rotisserie chicken/.test(n))return 'rotisserie';
   if(/burrito bowl/.test(n)&&/chicken/.test(all))return 'burrito';
-  if(/wrap/.test(n)&&/turkey/.test(all))return 'turkey-wrap';
+  if(/wrap/.test(n)&&/\bturkey\b/.test(foods||n)&&!/(?:chicken|tuna|beef|salmon|tofu|falafel|pork|ham|shrimp|prawn)/.test(foods||n))return 'turkey-wrap';
   if(/cottage cheese/.test(n)&&/fruit|apple/.test(all))return 'cottage';
   if(/yog(?:h)?urt/.test(n)&&/skillet/.test(n)&&/turkey/.test(all))return 'turkey-skillet';
   if(/protein bar/.test(n)&&/ready.to.drink|shake/.test(all))return 'bar-shake';
@@ -120,7 +120,8 @@
   if(/\boat(?:s|meal)?\b|porridge/.test(n))return 'oats';
   if(/salmon/.test(all)&&/rice/.test(foods||n))return 'salmon-rice';
   if(/salmon/.test(n)&&/potato/.test(all))return 'salmon';
-  if(/\bwraps?\b/.test(n)&&!/egg|breakfast/.test(n))return 'wrap';
+  // The generic wrap photograph depicts chicken: don't use it for other fillings.
+  if(/\bwraps?\b/.test(n)&&!/egg|breakfast/.test(n)&&/\bchicken\b/.test(foods||n)&&!/(?:turkey|tuna|beef|salmon|tofu|falafel|pork|ham|shrimp|prawn)/.test(foods||n))return 'wrap';
   if(/chicken/.test(all)&&!/wrap|soup|sandwich/.test(n)){
    const starch=foods||n;
    if(/\bpasta\b|penne/.test(starch))return 'chicken-pasta';
