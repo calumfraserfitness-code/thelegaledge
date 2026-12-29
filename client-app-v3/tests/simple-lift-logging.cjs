@@ -44,6 +44,16 @@ rows[0].reps=5;rows[0].rir=0;w.document.body.innerHTML=w.exerciseCard(rx,true);
 assert.equal(readTargets()[0],'8 reps↓ 38 lb','Below-range max effort suggests easing load');
 rows[0].reps=10;rows[0].rir=null;rows[1].rir=null;w.document.body.innerHTML=w.exerciseCard(rx,true);
 assert.equal(readTargets()[0],'11 reps40 lb','No recorded effort: no automatic weight jump');
+rows[0].reps=9;rows[0].rir=3;rows[1].reps=11;rows[1].rir=3;
+w.document.body.innerHTML=w.exerciseCard(rx,true);
+assert.deepEqual(readTargets(),['11 reps40 lb','12 reps40 lb'],'Two extra reps if reserve allows, capped by the prescription');
+rows.forEach(r=>{r.reps=12;r.rir=null;});
+w.document.body.innerHTML=w.exerciseCard(rx,true);
+assert.equal(readTargets()[0],'8 reps↑ 45 lb','Ceiling without effort: conditional load suggestion');
+assert.match(d.querySelector('.lift-progression-cue').textContent,/only if you had 1–2 good reps left/);
+w.state.data.sessions=[{id:'today',session_date:'2026-10-30'},{id:'last',session_date:'2026-10-08'}];
+w.document.body.innerHTML=w.exerciseCard(rx,true);assert.equal(readTargets()[0],'12 reps40 lb','Do not increase from stale logs');w.state.data.sessions=[];
+
 rows.forEach(r=>{r.reps=12;r.rir=2;r.load=5;});
 w.document.body.innerHTML=w.exerciseCard(rx,true);assert(!readTargets()[0].includes('↑'),'No disproportionate jump for very light weights');
 w.document.body.innerHTML=w.exerciseCard({...rx,load:'One 5 lb dumbbell across hips'},true);

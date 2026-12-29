@@ -23,7 +23,7 @@
   if(matches.length>1&&!/combined/i.test(text))return {value:null,label:'Coach load',conditional:true,baseline:false};
   return {value,label:(conditional?'Up to ':'')+value+' '+unit+(perHand?'/hand':''),conditional,baseline:/\bbaseline\b/i.test(text)};
  }
- function recommend({ex,choice,unit,saved,rx,range,allAtTop,deload,previousDeload,hasPreviousSession,hold,planned}){
+ function recommend({ex,choice,unit,saved,rx,range,allAtTop,unratedTop,staleHistory,deload,previousDeload,hasPreviousSession,hold,planned}){
   const oldReps=num(saved?.reps),oldWeight=weightOf(saved,unit),reserve=effort(saved);
   const assisted=/\bassisted\b/i.test(choice||'');
   const bodyweight=/body\s*weight|\b(?:push[ -]?ups?|pull[ -]?ups?|chin[ -]?ups?|(?:leg|knee) raises?|dead bugs?|bird dogs?)\b/i.test((choice||'')+' '+(ex.load||''))&&!/weighted|dumbbell|cable|machine|assisted/i.test(choice||'');
@@ -35,8 +35,8 @@
   else if(load===null&&planned?.baseline){load=planned.value;weightLabel=planned.label;why='Use the coach-provided starting load.';}
   else if(load===null){weightLabel='Choose light';why='No comparable weight recorded; choose a controlled starting load.';}
   if(range&&oldReps>0){
-   if(deload||/hold reps|hold progression/i.test(ex.progression_notes||'')||reserve!==null&&reserve<=0)reps=Math.min(range.high,oldReps);
-   else reps=Math.min(range.high,oldReps+1);
+   if(deload||staleHistory||/hold reps|hold progression/i.test(ex.progression_notes||'')||reserve!==null&&reserve<=0)reps=Math.min(range.high,oldReps);
+   else reps=Math.min(range.high,oldReps+(reserve!==null&&reserve>=3?2:1));
    if(isExact&&oldWeight!==null&&load!==null&&Math.abs(load-oldWeight)>.15)reps=range.low;
    repLabel=repText(reps,range);
   }
@@ -45,16 +45,17 @@
    if(!isExact&&!assisted&&load>0&&hasPreviousSession&&!previousDeload){load=rounded(load*.75);weightLabel=null;}
    else if(!isExact&&!assisted&&load>0&&!previousDeload){weightLabel='Up to '+load+' '+unit;}
    if(range)repLabel=repText(Math.min(range.low,oldReps>0?oldReps:range.low),range);
-  }else if(!isExact&&!bodyweight&&!assisted&&!hold&&load>0&&range&&allAtTop){
+  }else if(!isExact&&!bodyweight&&!assisted&&!hold&&!staleHistory&&load>0&&range&&allAtTop){
    // Do not propose a disproportionate jump for lighter equipment.
    const steps=unit==='lb'?[5,2.5,1]:[2.5,1,0.5];
    const increment=steps.find(n=>n/load<=.15);
-   if(increment){load=rounded(load+increment);weightLabel='↑ '+load+' '+unit;repLabel=repText(range.low,range);why='All sets hit the rep ceiling with effort in reserve. Increase only if this load is available and form is controlled.';}
+   if(increment){load=rounded(load+increment);weightLabel='↑ '+load+' '+unit;repLabel=repText(range.low,range);why=unratedTop?'All sets hit the rep ceiling; effort was not logged. Try the suggested increase only if you had 1–2 good reps left. Otherwise repeat the last load.':'All sets hit the rep ceiling with effort in reserve. Increase only if this load is available and form is controlled.';}
    else {why='Keep this weight until a small enough increment is available.';}
   }else if(!isExact&&!bodyweight&&!assisted&&!hold&&load>0&&range&&oldReps>0&&oldReps<range.low&&reserve!==null&&reserve<=0){
    load=rounded(load*.95);weightLabel='↓ '+load+' '+unit;repLabel=repText(range.low,range);why='Last set fell below the target at high effort; use a slightly lighter load if available.';
   }else if(reserve!==null&&reserve<=0){why='Last set was at maximum effort; hold reps or reduce the load if needed.';}
   else if(hold){why='Coach requested holding the weight; only progress reps with controlled form.';}
+  else if(staleHistory){why='Last comparable session is more than two weeks old. Repeat a manageable load before progressing.';}
   else if(!saved&&range){why='Start at the lower end of the prescribed reps with good form.';}
   else if(range&&oldReps>=range.high&&!isExact){why='Rep ceiling reached; hold this load until the working sets are ready for a safe increase.';}
   if(!weightLabel)weightLabel=load===null?'Choose light':load+' '+unit;
@@ -89,9 +90,12 @@
   const previousSession=sessions.get(last?.training_session_id);const previousWeek=(state.data.weeks||[]).find(w=>w.id===previousSession?.week_id);
   const deload=deloadFor(session,week)||recoveryText(ex.progression_notes)||recoveryText(ex.coach_instructions);
   const previousDeload=deloadFor(previousSession,previousWeek);
-  const hold=/\bhold (?:weight|load|steady|reps|progression)\b|^hold$|same weight|no increase|do not increase/i.test([ex.progression_notes,ex.coach_instructions].filter(Boolean).join(' '));
+  const hold=/\bhold (?:weight|load|steady|reps|progression)\b|^hold$|same weight|no increase|do not increase|deliberately conservative load/i.test([ex.progression_notes,ex.coach_instructions].filter(Boolean).join(' '));
   const planned=fixedLoad(ex.load,unit);
-  const allAtTop=Array.from({length:Math.max(1,Number(ex.sets||1))},(_,i)=>{const r=prior.find(r=>Number(r.set_number)===i+1),range=rangeOf(prescribedFor(ex,i+1));return !!(r&&range&&num(r.reps)>=range.high&&effort(r)!==null&&effort(r)>=1&&weightOf(r,unit)>0);}).every(Boolean);
+  const staleHistory=!!(last&&session?.session_date&&dayOf(last)&&Date.parse(session.session_date)-Date.parse(dayOf(last))>14*864e5);
+  const ceilingRows=Array.from({length:Math.max(1,Number(ex.sets||1))},(_,i)=>prior.find(r=>Number(r.set_number)===i+1));
+  const allAtTop=ceilingRows.every((r,i)=>{const range=rangeOf(prescribedFor(ex,i+1));return !!(r&&range&&num(r.reps)>=range.high&&(effort(r)===null||effort(r)>=1)&&weightOf(r,unit)>0);});
+  const unratedTop=allAtTop&&ceilingRows.some(r=>effort(r)===null);
   form.querySelectorAll('.set-log-row').forEach(row=>{
    const reps=row.querySelector('input[name^="reps_"]'),load=row.querySelector('input[name^="load_"]');if(!reps)return;
    row.classList.replace('set-log-row','le-lift-row');
@@ -104,7 +108,7 @@
    note.title=saved?'Previous: '+fmt(saved.performed_at):'No previous set logged';
    const prescribed=prescribedFor(ex,set),range=rangeOf(prescribed);
    const target=document.createElement('small');target.className='lift-target';
-   const suggestion=recommend({ex,choice,unit,saved,rx:prescribed,range,allAtTop,deload,previousDeload,hasPreviousSession:!!previousSession,hold,planned});
+   const suggestion=recommend({ex,choice,unit,saved,rx:prescribed,range,allAtTop,unratedTop,staleHistory,deload,previousDeload,hasPreviousSession:!!previousSession,hold,planned});
    target.textContent=suggestion.repLabel;
    const nextWeight=document.createElement('span');nextWeight.className='lift-next-weight';nextWeight.textContent=suggestion.weightLabel;target.append(nextWeight);target.title=suggestion.why;
    target.setAttribute('aria-label',suggestion.repLabel+' at '+suggestion.weightLabel+'. '+suggestion.why);
@@ -123,7 +127,7 @@
    const rir=row.querySelector('input[name^="rir_"]')?.closest('label');if(rir){const detail=document.createElement('details');detail.className='lift-effort';const summary=document.createElement('summary');summary.textContent='Effort (optional)';detail.append(summary,rir);row.append(detail);}
   });
   const targetWeights=[...form.querySelectorAll('.lift-next-weight')].map(e=>e.textContent);
-  const instruction=deload?'Recovery session: keep the load easy and leave 3–4 good reps in reserve.':targetWeights.some(t=>t.startsWith('↑'))?'You reached the rep ceiling. Use the suggested increase only if available and form stays controlled.':targetWeights.some(t=>t.startsWith('↓'))?'Last set was below target at high effort. Go slightly lighter if available.':'';
+  const instruction=deload?'Recovery session: keep the load easy and leave 3–4 good reps in reserve.':targetWeights.some(t=>t.startsWith('↑'))?(unratedTop?'All sets reached the rep ceiling. Try the increase only if you had 1–2 good reps left; otherwise repeat the last load.':'You reached the rep ceiling. Use the suggested increase only if available and form stays controlled.'):targetWeights.some(t=>t.startsWith('↓'))?'Last set was below target at high effort. Go slightly lighter if available.':'';
   if(instruction){const p=document.createElement('p');p.className='lift-progression-cue';p.textContent=instruction;form.prepend(p);}
   if(ex.load && !/^[-—]+$/.test(String(ex.load).trim())){
    const cue=document.createElement('p');cue.className='lift-load-cue';
