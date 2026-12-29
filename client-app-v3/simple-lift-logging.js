@@ -18,7 +18,7 @@
    const intensity=prescription.lastElementChild;
    if(intensity?.querySelector('strong')?.textContent==='—')intensity.remove();
   }
-  if(form.querySelector('.last-set'))template.content.querySelector('.exercise-card > .previous')?.remove();
+  template.content.querySelector('.exercise-card > .previous')?.remove();
   for(let parent=form.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
   const unit=state.client?.weight_unit==='lbs'?'lb':'kg';
   const choice=typeof currentExerciseChoice==='function'?currentExerciseChoice(ex):ex.name;
@@ -38,28 +38,30 @@
    const note=document.createElement('small');note.className='last-set';
    const validLoad=saved?.load!==null&&saved?.load!==undefined&&saved?.load!==''&&Number.isFinite(Number(saved.load));
    const weight=validLoad?Number(saved.load)*((saved.load_unit||unit)===unit?1:unit==='lb'?2.2046226218:1/2.2046226218):null;
-   note.textContent=saved?(weight===null?'':Number(weight.toFixed(1))+' '+unit+' × ')+(saved.reps??'—'):'No previous set logged';note.title=saved?'Previous: '+fmt(saved.performed_at):'No previous set logged';
+   note.textContent=saved&&saved.reps!=null?saved.reps+' reps':'—';
+   if(weight!==null){const oldWeight=document.createElement('span');oldWeight.className='lift-last-weight';oldWeight.textContent=Number(weight.toFixed(1))+' '+unit;note.append(oldWeight);}
+   note.title=saved?'Previous: '+fmt(saved.performed_at):'No previous set logged';
    const prescribed=(targets.length===Number(ex.sets)?targets[set-1]:ex.reps)?.trim();
    const target=document.createElement('small');target.className='lift-target';
-   target.textContent=prescribed?'Target: '+prescribed.replace(/^(\d+)\s*-\s*(\d+)/,'$1–$2').replace(/^(\d+(?:–\d+)?)(?=\s+each\b|$)/i,'$1 reps'):'';
+   target.textContent=prescribed?prescribed.replace(/^(\d+)\s*-\s*(\d+)/,'$1–$2').replace(/^(\d+(?:–\d+)?)(?=\s+each\b|$)/i,'$1 reps'):'';
    const setHeading=document.createElement('div');setHeading.className='lift-set-heading';
-   const setLabel=row.querySelector('b');if(setLabel)setHeading.append(setLabel);
+   const setLabel=row.querySelector('b');if(setLabel){setLabel.textContent=String(set);setLabel.setAttribute('aria-label','Set '+set);setHeading.append(setLabel);}
    if(saved&&range&&!deload&&Number.isFinite(Number(saved.reps))&&Number(saved.reps)>0){
     const low=Number(range[1]),high=Number(range[2]);
-    if(!keepSameLoad)target.textContent='If ready: '+Math.round((weight+(unit==='lb'?5:2.5))*10)/10+' '+unit+' × '+low;
-    else if(Number(saved.reps)<high&&!(saved.rir!==null&&saved.rir!==undefined&&Number(saved.rir)===0))target.textContent='Aim '+Math.min(high,Math.max(low,Number(saved.reps)+1))+' reps';
-    else target.textContent='Aim '+low+'–'+high+' reps';
+    if(!keepSameLoad&&weight!==null){target.textContent=low+' reps';const nextWeight=document.createElement('span');nextWeight.className='lift-next-weight';nextWeight.textContent='If ready: '+Math.round((weight+(unit==='lb'?5:2.5))*10)/10+' '+unit;target.append(nextWeight);}
+    else if(Number(saved.reps)<high&&!(saved.rir!==null&&saved.rir!==undefined&&Number(saved.rir)===0))target.textContent=Math.min(high,Math.max(low,Number(saved.reps)+1))+' reps';
+    else target.textContent=low+'–'+high+' reps';
    }
-   if(target.textContent)setHeading.append(target);
-   row.prepend(setHeading,note);
+   if(!target.textContent)target.textContent='—';
+   row.prepend(setHeading,note,target);
    if(load){
     const weightLabel=load.closest('label');row.append(weightLabel);
-    load.setAttribute('inputmode','decimal');load.placeholder=ex.load?'—':weight===null?'—':String(Math.round((!keepSameLoad?weight+(unit==='lb'?5:2.5):weight)*10)/10);
-    if(weightLabel.firstChild?.nodeType===3)weightLabel.firstChild.textContent='Weight ('+unit+')';
+    load.setAttribute('inputmode','decimal');load.placeholder='—';
+    for(const node of [...weightLabel.childNodes])if(node!==load)node.remove();
     load.setAttribute('aria-label','Set '+set+' weight ('+unit+')');
    }
-   row.append(reps.closest('label'));
-   reps.setAttribute('inputmode','numeric');reps.placeholder=range?String(!keepSameLoad?Number(range[1]):saved&&Number(saved.reps)>0?Math.min(Number(range[2]),Math.max(Number(range[1]),Number(saved.reps)+(deload?0:1))):Number(range[1])):'—';
+   const repsLabel=reps.closest('label');for(const node of [...repsLabel.childNodes])if(node!==reps)node.remove();row.append(repsLabel);
+   reps.setAttribute('inputmode','numeric');reps.placeholder='—';
    reps.setAttribute('aria-label','Set '+set+' reps');
    const rir=row.querySelector('input[name^="rir_"]')?.closest('label');if(rir){const detail=document.createElement('details');detail.className='lift-effort';const summary=document.createElement('summary');summary.textContent='Effort (optional)';detail.append(summary,rir);row.append(detail);}
   });
@@ -67,7 +69,7 @@
    const cue=document.createElement('p');cue.className='lift-load-cue';
    cue.textContent='Prescribed load: '+ex.load;form.prepend(cue);
   }
-  const header=document.createElement('div');header.className='lift-table-head';header.innerHTML='<span>Set / aim</span><span>Previous</span><span>Weight ('+unit+')</span><span>Reps</span>';form.prepend(header);
+  const header=document.createElement('div');header.className='lift-table-head';header.innerHTML='<span>Set</span><span>Last reps</span><span aria-label="Recommended reps">Suggested reps</span><span>Weight ('+unit+')</span><span>Actual reps</span>';const firstRow=form.querySelector('.set-log-row');if(firstRow)firstRow.before(header);
   const guide=template.content.querySelector('.rp-demo');if(guide){const disclosure=document.createElement('details');disclosure.className='lift-movement-guide';const summary=document.createElement('summary');const photo=guide.querySelector('.rp-visual');if(photo)summary.append(photo);const title=document.createElement('span');title.textContent='Exercise guide';summary.append(title);guide.before(disclosure);disclosure.append(summary,guide);}
   form.querySelector('button[type="submit"],button.btn.primary')?.replaceChildren(document.createTextNode('Save sets'));
   return template.innerHTML;

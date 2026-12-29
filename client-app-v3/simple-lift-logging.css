@@ -1,16 +1,27 @@
-.simple-lift-log .set-log-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line,#d9e1e8)}.simple-lift-log .set-log-row>b,.simple-lift-log .last-set,.simple-lift-log .lift-target,.simple-lift-log .lift-effort{grid-column:1/-1}.simple-lift-log .last-set{font-size:14px;color:var(--text,#10283e);margin:0}.simple-lift-log .lift-target{font-size:12px;color:var(--muted,#526579)}.simple-lift-log label{min-width:0}.simple-lift-log input{width:100%;min-height:48px;font-size:18px;box-sizing:border-box}.simple-lift-log .lift-effort{margin:0}.simple-lift-log .lift-effort summary{font-size:12px;padding:4px 0}.bw-optional>summary{cursor:pointer;font-weight:600;padding:8px 0}.bw-optional .bw-system{border:0!important;padding:0!important;box-shadow:none}.bw-optional>p{color:var(--muted,#526579);font-size:14px}
+.bw-optional>summary{cursor:pointer;font-weight:600;padding:8px 0}.bw-optional .bw-system{border:0!important;padding:0!important;box-shadow:none}.bw-optional>p{color:var(--muted,#526579);font-size:14px}
 
 .lift-prescription{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .lift-prescription>div:nth-child(4){grid-column:1/-1}
-.simple-lift-log .set-log-row{padding:12px;border:1px solid #dce4ec;border-radius:.7rem;background:#f7f9fc;margin-bottom:.6rem}
 .simple-lift-log .set-save-status{font-size:.88rem;margin:.45rem 0}
 .simple-lift-log>button,.cardio-entry-form>button{min-height:44px}
 .cardio-essentials{display:grid;gap:.65rem;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:end}
 .cardio-essentials input{min-height:44px;font-size:1rem}
 @media(max-width:440px){.cardio-essentials{grid-template-columns:1fr}.simple-lift-log>button,.cardio-entry-form>button{width:100%}}
-.simple-lift-log .lift-set-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap}
-.simple-lift-log .lift-target{border-radius:1rem;background:#e6eef7;color:#224767;padding:.28rem .65rem;font-weight:700;font-size:.81rem}
-.simple-lift-log .last-set{font-size:.82rem;color:#526174}
 .simple-lift-log .lift-load-cue{margin:.5rem 0;padding:.6rem .75rem;border-radius:.55rem;background:#faf3e6;color:#604714;font-size:.88rem;font-weight:650}
-/* Compact original four-column logging layout; maintain wide touch targets. */
-.simple-lift-log .lift-table-head,.simple-lift-log .set-log-row{display:grid;grid-template-columns:minmax(62px,1.15fr) minmax(59px,1fr) minmax(64px,1fr) minmax(54px,.8fr);gap:6px;align-items:center}.simple-lift-log .lift-table-head{color:#536477;font-size:.72rem;font-weight:700;padding:8px 4px;line-height:1.15}.simple-lift-log .set-log-row{padding:7px 4px;margin:0;border:0;border-radius:0;border-bottom:1px solid #e5eaf0;background:transparent}.simple-lift-log .lift-set-heading{grid-column:auto;display:flex;flex-direction:column;align-items:flex-start;gap:3px}.simple-lift-log .lift-target{font-size:.68rem;line-height:1.1;padding:3px 4px;white-space:normal}.simple-lift-log .last-set{grid-column:auto;background:#edf2f7;padding:7px 4px;border-radius:6px;text-align:center;line-height:1.25;font-size:.78rem}.simple-lift-log .set-log-row>label{font-size:0}.simple-lift-log .set-log-row>label input{font-size:16px;min-height:44px;padding:6px 3px;text-align:center}.simple-lift-log .lift-effort{grid-column:1/-1;margin:0}.simple-lift-log .lift-effort summary{font-size:.72rem;padding:1px 0}.simple-lift-log .lift-load-cue{font-size:.78rem;padding:6px 8px}.lift-movement-guide{margin:8px 0}.lift-movement-guide>summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:.86rem;color:#294a69;font-weight:700}.lift-movement-guide>summary .rp-visual{width:72px;margin:0;flex:none}.lift-movement-guide>summary .rp-visual figcaption{display:none}.lift-movement-guide[open]>summary{display:block}.lift-movement-guide[open]>summary .rp-visual{width:100%;max-width:320px;margin:0 0 6px}.lift-movement-guide>summary .rp-visual img{min-height:0}.simple-lift-log .set-log-row input::placeholder{color:#68788a;opacity:1}
+.lift-movement-guide{margin:8px 0}.lift-movement-guide>summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:.86rem;color:#294a69;font-weight:700}.lift-movement-guide>summary .rp-visual{width:72px;margin:0;flex:none}.lift-movement-guide>summary .rp-visual figcaption{display:none}.lift-movement-guide[open]>summary{display:block}.lift-movement-guide[open]>summary .rp-visual{width:100%;max-width:320px;margin:0 0 6px}.lift-movement-guide>summary .rp-visual img{min-height:0}.simple-lift-log .set-log-row input::placeholder{color:#68788a;opacity:1}
+
+/* Read-only history and recommendation are plain text; only actual entries look like inputs. */
+.simple-lift-log .lift-table-head,.simple-lift-log .set-log-row{display:grid;grid-template-columns:minmax(22px,.48fr) minmax(42px,.9fr) minmax(58px,1.15fr) minmax(50px,1fr) minmax(43px,.9fr);gap:5px;align-items:center;text-align:center}
+.simple-lift-log .lift-table-head{font-size:.68rem;line-height:1.15;color:#536477;font-weight:750;padding:8px 0;border-bottom:1px solid #dce4ec;overflow-wrap:normal}
+.simple-lift-log .set-log-row{padding:9px 0;margin:0;border:0;border-bottom:1px solid #e5eaf0;border-radius:0;background:transparent}
+.simple-lift-log .lift-set-heading{grid-column:auto;display:block;font-size:.8rem;color:#20364a}
+.simple-lift-log .last-set,.simple-lift-log .lift-target{grid-column:auto;display:block;min-width:0;margin:0;padding:0;background:none;border:0;border-radius:0;font-size:.82rem;line-height:1.25;font-weight:750;text-align:center;overflow-wrap:anywhere}
+.simple-lift-log .last-set{color:#536477}
+.simple-lift-log .lift-target{color:#166747}
+.simple-lift-log .lift-last-weight,.simple-lift-log .lift-next-weight{display:block;font-size:.65rem;line-height:1.2;font-weight:600;margin-top:3px}
+.simple-lift-log .set-log-row>label{min-width:0;display:block;margin:0}
+.simple-lift-log .set-log-row>label input{display:block;width:100%;min-width:0;box-sizing:border-box;font-size:16px;min-height:44px;margin:0;padding:5px 2px;text-align:center;border:1px solid #aebdcc;border-radius:8px;background:#fff;color:#10283e;appearance:textfield;-moz-appearance:textfield}
+.simple-lift-log .set-log-row>label input::-webkit-inner-spin-button,.simple-lift-log .set-log-row>label input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.simple-lift-log .lift-effort{grid-column:1/-1;text-align:left;margin:0}
+.simple-lift-log .lift-effort summary{font-size:.7rem;padding:0;color:#526174;cursor:pointer}
+.simple-lift-log .lift-load-cue{font-size:.78rem;padding:6px 8px}
