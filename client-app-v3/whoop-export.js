@@ -86,9 +86,56 @@ function prepare(rows){
  for(const row of rows){const key=row.kind+row.started;unique.set(key,{...row,metrics:{...unique.get(key)?.metrics,...row.metrics}});}
  return [...unique.values()].sort((a,b)=>b.started.localeCompare(a.started)).filter(r=>Date.parse(r.started+'Z')>=Date.now()-90*86400000).slice(0,900);
 }
-if(typeof window==='undefined'){module.exports={parse,prepare,extract};return;}
+const sleepStageFields=[['Deep min','Deep','deep'],['REM min','REM','rem'],['Light min','Light','light'],['Awake min','Awake','awake']];
+function sleepStageNights(rows,limit=14){
+ const stageValue=(m,k)=>typeof m?.[k]==='number'&&Number.isFinite(m[k])&&m[k]>=0&&m[k]<=2880?m[k]:null;
+ const eligible=r=>r&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(r.started||'')&&Number.isFinite(Date.parse(r.started+'Z'))&&r.metrics&&sleepStageFields.some(([k])=>stageValue(r.metrics,k)!==null);
+ const sleeps=rows.filter(r=>r.kind==='Sleep'&&r.metrics?.Type!=='Nap'&&eligible(r));
+ // Some WHOOP exports contain stages only in the physiological cycle CSV.
+ // Never mix these dates with separate sleep-session records or count a nap as a night.
+ const source=sleeps.length?sleeps:rows.filter(r=>r.kind==='Cycle'&&eligible(r));
+ const byDay=new Map();
+ for(const r of source){
+  const day=r.started.slice(0,10),stages=sleepStageFields.map(([key,label,style])=>({key,label,style,minutes:stageValue(r.metrics,key)}));
+  const measured=stages.filter(s=>s.minutes!==null),total=measured.reduce((sum,s)=>sum+s.minutes,0);
+  const duration=stageValue(r.metrics,'Asleep min');
+  const current={date:day,started:r.started,kind:r.kind,stages,total,duration,complete:measured.length===stages.length};
+  // Keep the main (longest) sleep on a date; never sum duplicate sessions.
+  const prev=byDay.get(day);
+  if(!prev||(duration??total)>(prev.duration??prev.total)||((duration??total)===(prev.duration??prev.total)&&current.started>prev.started))byDay.set(day,current);
+ }
+ return [...byDay.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(-limit);
+}
+function sleepDuration(value){return value===null?'Not recorded':Math.floor(Math.round(value)/60)+'h '+(Math.round(value)%60)+'m';}
+if(typeof window==='undefined'){module.exports={parse,prepare,extract,sleepStageNights,sleepDuration};return;}
+
 function el(parent,tag,text,cls){
  const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;parent.append(n);return n;
+}
+function showSleepStages(root,rows){
+ const panel=el(root,'section',null,'whoop-stage-panel');el(panel,'h3','Sleep architecture');
+ const nights=sleepStageNights(rows);
+ if(!nights.length){el(panel,'p','No deep, REM, light or awake stage durations in the uploaded export. Upload sleeps.csv or a physiological cycles export containing stages.','muted');return;}
+ const latest=nights.at(-1), max=Math.max(60,...nights.map(n=>n.total)); const scale=Math.ceil(max/60)*60;
+ el(panel,'p','WHOOP-estimated sleep stages · '+(latest.kind==='Cycle'?'cycle start dates':'sleep onset dates')+' · up to '+nights.length+' recorded nights. Naps excluded.','muted');
+ const cards=el(panel,'div',null,'whoop-stage-cards');
+ for(const stage of latest.stages){const card=el(cards,'article',null,'whoop-stage-card');const name=el(card,'small',stage.label);name.className='whoop-stage-label '+stage.style;el(card,'strong',sleepDuration(stage.minutes));el(card,'small',latest.date);}
+ const chart=el(panel,'div',null,'whoop-stage-chart');chart.setAttribute('role','group');chart.setAttribute('aria-label','Nightly sleep stage duration comparison');
+ const axis=el(chart,'div',null,'whoop-stage-axis');el(axis,'span','Recorded night');el(axis,'span','0h');el(axis,'span',scale/60+'h');
+ for(const n of nights){
+  const row=el(chart,'div',null,'whoop-stage-row');el(row,'time',n.date.slice(5)).dateTime=n.date;
+  const bar=el(row,'div',null,'whoop-stage-bar');bar.setAttribute('role','img');
+  bar.setAttribute('aria-label',n.date+': '+n.stages.map(s=>s.label+' '+sleepDuration(s.minutes)).join(', ')+(n.complete?'':', partial record'));
+  for(const stage of n.stages){if(stage.minutes===null||stage.minutes===0)continue;const segment=el(bar,'span',null,'whoop-stage-segment '+stage.style);segment.style.width=(100*stage.minutes/scale)+'%';segment.title=stage.label+' · '+sleepDuration(stage.minutes);}
+  el(row,'small',n.complete?sleepDuration(n.total):'Partial');
+ }
+ const legend=el(panel,'div',null,'whoop-stage-legend');
+ for(const [key,label,style] of sleepStageFields){const item=el(legend,'span');el(item,'i',null,style);el(item,'span',label);}
+ el(panel,'p','Bars show recorded minutes, not stage timing through the night. Missing stages stay unrecorded; partial bars are not total sleep. Wearable estimates are not a clinical sleep study.','muted');
+ const details=el(panel,'details',null,'hub-history');el(details,'summary','View nightly stage durations');
+ const scroll=el(details,'div',null,'whoop-stage-table');const table=el(scroll,'table');const head=el(table,'thead'),top=el(head,'tr');
+ for(const label of ['Date','Deep','REM','Light','Awake'])el(top,'th',label).scope='col';
+ const body=el(table,'tbody');for(const n of [...nights].reverse()){const row=el(body,'tr');el(row,'th',n.date).scope='row';for(const stage of n.stages)el(row,'td',sleepDuration(stage.minutes));}
 }
 function show(root,rows){
  if(!rows.length)return;
@@ -101,6 +148,7 @@ function show(root,rows){
   const recent=source.filter(x=>+new Date(r.started+'Z')-Date.parse(x.started+'Z')<604800000&&typeof x.metrics[name]==='number');
   el(card,'small',r.started.slice(0,10)+(recent.length>1?' · 7d avg '+(recent.reduce((a,x)=>a+x.metrics[name],0)/recent.length).toFixed(1):''));
  }
+ showSleepStages(root,rows);
  for(const kind of ['Cycle','Sleep','Workout']){
   const list=rows.filter(r=>r.kind===kind);if(!list.length)continue;
   const group=el(root,'details',null,'hub-history');el(group,'summary',kind+' history · '+list.length);

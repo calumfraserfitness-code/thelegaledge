@@ -81,6 +81,15 @@ rpTechniqueDemos.push(...[{"id":"verified-0","name":"Seated Resistance Band Row"
  ['Supported 90/90 hip rotations',['90/90 hip rotations']]
 ].forEach(([name,aliases])=>rpTechniqueDemos.find(d=>d.name===name).aliases.push(...aliases));
 rpTechniqueDemos.push({id:'ms-cable-lateral',name:'Cable lateral raise',aliases:['cable lateral raise'],source:'Muscle & Strength',sourceUrl:'https://www.muscleandstrength.com/exercises/two-arm-cable-lateral-raise.html',group:'Shoulders',cues:[]});
+// The coach's exact floor variation; never match standing, hanging or seated raises.
+const rpFloorKneeRaise={id:'V95h0UX8UyI',name:'Lying floor knee raises (hands under bum)',aliases:['knee raise','knee raises','lying knee raise','lying knee raises','lying floor knee raise','lying floor knee raises','lying bent knee raise','lying bent knee raises','lying floor knee tuck','lying floor knee tucks','lying floor knee raises (hands under bum)'],source:'Muscle & Strength',referenceUrl:'https://www.muscleandstrength.com/exercises/lying-floor-knee-raise.html',image:'./assets/lying-floor-knee-raise.webp',group:'Core',cues:['Lie flat on your back on the floor, with both hands tucked under your bum for support.','Bring both bent knees toward your chest without sitting up or swinging.','Lower slowly through your comfortable range, keeping your lower back supported.']};
+rpTechniqueDemos.unshift(rpFloorKneeRaise);
+function rpYoutubePoster(id){return /^[\w-]{11}$/.test(id||'')?'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg':null;}
+function rpVisualMarkup(name,src,label='Video preview'){
+ if(!src)return '';
+ return `<figure class="rp-visual"><img src="${esc(src)}" alt="${esc(name)} — ${esc(label.toLowerCase())}" loading="lazy" decoding="async" referrerpolicy="no-referrer"><figcaption>${esc(label)}</figcaption></figure>`;
+}
+function rpDemoVisual(demo){return rpVisualMarkup(demo.name,demo.image||(!demo.sourceUrl?rpYoutubePoster(demo.id):null),demo.image?'Illustrative exercise reference':'Video preview');}
 const rpDemoOptions = [
  {name:'Flat Machine Press or Flat Dumbbell Press',parts:['Machine chest press','Flat dumbbell bench press']},
  {name:'Chest Supported Row',parts:['Machine chest-supported row','Chest Supported Dumbbell Row']},
@@ -97,10 +106,10 @@ function rpDemoForExercise(exercise){
 function rpDemoMarkup(demo){
  if(demo.parts)return `<section class="rp-demo"><p class="muted">Use the equipment and variation prescribed by your coach. These are separate technique examples.</p>${[...demo.parts.map(name=>rpTechniqueDemos.find(d=>d.name===name)),...(demo.links||[])].filter(Boolean).map(d=>`<h4>${esc(d.name)}</h4>${rpDemoMarkup(d)}`).join('')}</section>`;
 
- if(demo.sourceUrl)return `<section class="rp-demo"><details><summary><b>Technique guide</b><small>Open guidance here</small></summary><p>${esc(demo.source)} · source reference; an in-app video has not been added for this movement.</p>${demo.cues.length?`<ol>${demo.cues.map(cue=>`<li>${esc(cue)}</li>`).join('')}</ol>`:''}<p>${esc(demo.note||'Follow your coach’s prescribed range and instructions.')}</p><a class="text-btn" href="${esc(demo.sourceUrl)}" target="_blank" rel="noopener noreferrer">Official source reference ↗</a></details></section>`;
+ if(demo.sourceUrl)return `<section class="rp-demo">${rpDemoVisual(demo)}<details><summary><b>${demo===rpFloorKneeRaise?'Watch floor knee raise video':'Technique guide'}</b><small>Open guidance here</small></summary><p>${esc(demo.source)} · source reference; an in-app video has not been added for this movement.</p>${demo.cues.length?`<ol>${demo.cues.map(cue=>`<li>${esc(cue)}</li>`).join('')}</ol>`:''}<p>${esc(demo.note||'Follow your coach’s prescribed range and instructions.')}</p><a class="text-btn" href="${esc(demo.sourceUrl)}" target="_blank" rel="noopener noreferrer">Official source reference ↗</a></details></section>`;
  // Load only after opening: dozens of hidden players must not slow the planner.
  const url='https://www.youtube-nocookie.com/embed/'+demo.id+'?start=0&end=45&rel=0&playsinline=1';
- return `<section class="rp-demo"><details class="rp-video"><summary><span class="rp-play" aria-hidden="true">▶</span><span><b>Watch exercise demo</b><small>${esc(demo.source||'Renaissance Periodization')} · ${demo.seconds?demo.seconds+' seconds':'up to 45-second segment'}</small></span></summary><template><iframe src="${url}" title="${esc(demo.name)} — ${esc(demo.source||'Renaissance Periodization')} demonstration" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></template><div class="rp-player-slot"></div><p class="muted">Follow your prescribed range and coach instructions.</p></details><h4>How to do it</h4><ol>${demo.cues.map(cue=>`<li>${esc(cue)}</li>`).join('')}</ol></section>`;
+ return `<section class="rp-demo">${rpDemoVisual(demo)}<details class="rp-video"><summary><span class="rp-play" aria-hidden="true">▶</span><span><b>Watch exercise demo</b><small>${esc(demo.source||'Renaissance Periodization')} · ${demo.seconds?demo.seconds+' seconds':'up to 45-second segment'}</small></span></summary><template><iframe src="${url}" title="${esc(demo.name)} — ${esc(demo.source||'Renaissance Periodization')} demonstration" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></template><div class="rp-player-slot"></div><p class="muted">Follow your prescribed range and coach instructions.</p></details><h4>How to do it</h4><ol>${demo.cues.map(cue=>`<li>${esc(cue)}</li>`).join('')}</ol>${demo.referenceUrl?`<a class="text-btn" href="${esc(demo.referenceUrl)}" target="_blank" rel="noopener noreferrer">Official exercise guide ↗</a>`:''}</section>`;
 }
 // Assigned routines play in full; a ten-minute routine must not become a demo excerpt.
 function assignedTrainingVideo(value){
@@ -114,19 +123,30 @@ function assignedTrainingVideo(value){
  return null;}catch{return null;}
 }
 function assignedTrainingVideoMarkup(exercise){
+ if(rpDemoForExercise(exercise)===rpFloorKneeRaise)return rpDemoMarkup(rpFloorKneeRaise);
  const src=assignedTrainingVideo(exercise.video_url||exercise.bank?.video_url);if(!src)return '';
- return `<section class="rp-demo"><details class="rp-video"><summary><span class="rp-play" aria-hidden="true">▶</span><span><b>Watch coach-assigned video</b><small>Plays here · full routine</small></span></summary><template><iframe src="${esc(src)}" title="${esc(exercise.name)} — coach-assigned video" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></template><div class="rp-player-slot"></div><p class="muted">Close this panel to stop playback. Follow your prescribed sets, range and coach instructions.</p></details></section>`;
+ const ownImage=exercise.image_url||exercise.bank?.image_url;
+ const match=rpDemoForExercise(exercise);
+ const id=src.match(/^https:\/\/www\.youtube-nocookie\.com\/embed\/([\w-]{11})/)?.[1];
+ // A supplied movement photo takes priority. For a non-YouTube player, use only a matched reference; never invent a thumbnail.
+ const visual=ownImage&&typeof safeMediaUrl==='function'&&safeMediaUrl(ownImage)?rpVisualMarkup(exercise.name,ownImage,'Coach-supplied exercise image'):rpYoutubePoster(id)?rpVisualMarkup(exercise.name,rpYoutubePoster(id)):match?rpDemoVisual(match):'';
+
+ return `<section class="rp-demo">${visual}<details class="rp-video"><summary><span class="rp-play" aria-hidden="true">▶</span><span><b>Watch coach-assigned video</b><small>Plays here · full routine</small></span></summary><template><iframe src="${esc(src)}" title="${esc(exercise.name)} — coach-assigned video" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></template><div class="rp-player-slot"></div><p class="muted">Close this panel to stop playback. Follow your prescribed sets, range and coach instructions.</p></details></section>`;
 }
 const exerciseCardBeforeDemos=exerciseCard;
 exerciseCard=function(exercise,loggable=false){
  const demo=rpDemoForExercise(exercise);
- let html=exerciseCardBeforeDemos(exercise,loggable);
+ // Render the corrected variation without rewriting stored IDs, sets, reps, or history.
+ const corrected=demo===rpFloorKneeRaise;
+ let display=corrected?{...exercise,name:demo.name,video_url:null,image_url:null,bank:exercise.bank?{...exercise.bank,video_url:null,image_url:null}:exercise.bank,coach_instructions:demo.cues.join(' ')}:exercise;
+ let html=exerciseCardBeforeDemos(display,loggable);
  html=html.replace(/<a class="btn ghost small"[^>]*>Watch video<\/a>/,'');
- const assigned=assignedTrainingVideoMarkup(exercise);
+ const assigned=corrected?'':assignedTrainingVideoMarkup(exercise);
  if(assigned)return html.replace(/<a class="btn ghost small"[^>]*>Watch video<\/a>/,'').replace('<div class="prescription-grid">',assigned+'<div class="prescription-grid">');
  if(!demo&&/^(?:steps|daily steps|brisk walk|walking|treadmill or outdoor walk|incline treadmill walk|easy run|comfortable bike|bike intervals)$/i.test(exercise.name||''))return html.replace('<span class="pill">NO VIDEO</span>','');
  if(!demo&&(exercise.video_url||exercise.bank?.video_url))return html.replace('<div class="prescription-grid">','<p class="source-gap">This video cannot play inside the app. Ask Calum for a supported video.</p><div class="prescription-grid">');
  if(!demo)return html.replace('<span class="pill">NO VIDEO</span>','<span class="pill">Demo not yet added</span>');
+ if(corrected||(!exercise.image_url&&!exercise.bank?.image_url)){html=html.replace(/<img class="exercise-photo"[^>]*>/,'');}
  html=html.replace(/<span class="pill">NO VIDEO<\/span>/,`<span class="pill">${demo.source||'RP'} technique demo</span>`);
  return html.replace('<div class="prescription-grid">',rpDemoMarkup(demo)+'<div class="prescription-grid">');
 };
@@ -149,3 +169,5 @@ if(typeof exerciseBankMarkup==='function'){
 document.addEventListener('toggle',event=>{const details=event.target;if(!details.matches?.('details.rp-video'))return;const slot=details.querySelector('.rp-player-slot');if(details.open&&!slot.childElementCount)slot.append(details.querySelector('template').content.cloneNode(true));if(!details.open)slot.replaceChildren();},true);
 document.addEventListener('input',event=>{if(!event.target.matches?.('[data-rp-search]'))return;const term=event.target.value.trim().toLowerCase();event.target.closest('.panel').querySelectorAll('[data-rp-name]').forEach(card=>card.hidden=!card.dataset.rpName.includes(term));});
 
+
+document.addEventListener('error',event=>{const img=event.target;if(!img.matches?.('.rp-visual img'))return;const figure=img.closest('figure');if(figure)figure.hidden=true;},true);
