@@ -100,6 +100,8 @@
   const watch=host.querySelector('#psWatchFeed');if(watch)compactWatch(watch);
   // Async modules replace these cards after initial rendering. Return them to the same group.
   ['coachActivity','psInbox','bwCoachQueue','psWatchFeed'].forEach(id=>{const node=host.querySelector('#'+id);if(!node)return;const target=shell.querySelector('[data-home-content="'+groupFor(node)+'"]');if(node.parentElement!==target)target.append(node);});
+  // The legacy phone layout can wrap these cards before Home mounts. Remove only emptied wrappers after transferring their original panels.
+  shell.querySelectorAll('.cm-secondary').forEach(wrapper=>{if(!wrapper.querySelector('.panel'))wrapper.remove();});
  }
  function schedule(){if(!scheduled){scheduled=true;queueMicrotask(arrange);}}
  function mount(){
