@@ -10,8 +10,8 @@ const clean=x=>esc(String(x??''));
 const rows=()=> (state.data?.coachingGuidance||[]).filter(r=>r.published&&r.client_id===state.client?.id);
 function model(){
  const row=rows().find(r=>r.title===title);
- const data={focus:'Your current coaching plan',subtitle:'Build a routine that works for you.',phases:[],actions:[],review:'Agree the next milestone at your coaching check-in.'};
- if(row){for(const line of String(row.body||'').split(/\r?\n/)){const [key,...rest]=line.split(':');const value=rest.join(':').trim();const parts=value.split('|').map(s=>s.trim());if(key==='Focus')data.focus=value;else if(key==='Subtitle')data.subtitle=value;else if(key==='Phase'&&parts.length===3)data.phases.push(parts);else if(key==='Action'&&parts.length===2)data.actions.push(parts);else if(key==='Review')data.review=value;}}
+ const data={focus:'Your current coaching plan',subtitle:'Build a routine that works for you.',phases:[],actions:[],measures:[],fallback:'',updated:'',review:'Agree the next milestone at your coaching check-in.'};
+ if(row){for(const line of String(row.body||'').split(/\r?\n/)){const [key,...rest]=line.split(':');const value=rest.join(':').trim();const parts=value.split('|').map(s=>s.trim());if(key==='Focus')data.focus=value;else if(key==='Subtitle')data.subtitle=value;else if(key==='Phase'&&parts.length===3)data.phases.push(parts);else if(key==='Action'&&parts.length===2)data.actions.push(parts);else if(key==='Measure'&&parts.length===2)data.measures.push(parts);else if(key==='Fallback')data.fallback=value;else if(key==='Updated')data.updated=value;else if(key==='Review')data.review=value;}}
  if(!data.phases.length){data.phases=[['Now','Follow your current plan','Work through the training and nutrition already agreed with your coach.'],['Next check-in','Review progress','Agree the next milestone together.']];data.subtitle='Your coach will confirm future milestones with you.';}
  if(!data.actions.length)data.actions=[['Training','Follow your published plan.'],['Nutrition','Keep to your agreed routine.'],['Check-in','Share what is working and what needs to change.']];
  return data;
@@ -24,7 +24,7 @@ function renderRoadmap(){
  const host=main(),m=model();if(!host)return;
  const full=String(state.client.goal_summary||'').replace(/\\n/g,'\n').trim();
  const archived=rows().filter(r=>oldTitles.test(r.title||''));
- host.innerHTML='<div class="le-roadmap"><header class="le-road-hero"><div><p>YOUR 2027 ROADMAP</p><h1>'+clean(m.focus)+'</h1><p class="le-road-sub">'+clean(m.subtitle)+'</p></div><div class="le-road-symbol" aria-hidden="true"><svg viewBox="0 0 120 90" fill="none"><path d="M5 77 L28 57 L49 66 L75 35 L95 43 L115 8" stroke="#d7bb79" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M101 8h14v14" stroke="#d7bb79" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="57" r="4" fill="#d7bb79"/><circle cx="75" cy="35" r="4" fill="#d7bb79"/></svg></div></header><section><div class="le-section-head"><h2>Your phases</h2><p>Review and adjust with your coach as you go.</p></div><div class="le-timeline">'+m.phases.map(p=>'<article class="le-phase"><div class="le-phase-period">'+clean(p[0])+'</div><div class="le-phase-dot" aria-hidden="true"></div><div class="le-phase-card"><h3>'+clean(p[1])+'</h3><p>'+clean(p[2])+'</p></div></article>').join('')+'</div></section><section><div class="le-section-head"><h2>Weekly priorities</h2></div><div class="le-action-grid">'+m.actions.map(a=>'<article class="le-action"><h3>'+clean(a[0])+'</h3><p>'+clean(a[1])+'</p></article>').join('')+'</div></section><section class="le-review"><div><h2>Next review</h2><p>'+clean(m.review)+'</p></div><button type="button" class="le-outline" data-le-go="progress">View progress →</button></section>'+(full||archived.length?'<details class="le-details"><summary>Full plan and coaching notes</summary>'+(full?'<p class="le-full">'+clean(full)+'</p>':'')+archived.map(r=>'<details><summary>'+clean(r.title)+'</summary><p class="le-full">'+clean(String(r.body||'').replace(/\\n/g,'\n'))+'</p></details>').join('')+'</details>':'')+'</div>';
+ host.innerHTML='<div class="le-roadmap"><header class="le-road-hero"><div><p>'+clean(state.client.display_name?.split(' ')[0]||'Your')+' · 2027 COACHING ROADMAP</p><h1>'+clean(m.focus)+'</h1><p class="le-road-sub">'+clean(m.subtitle)+'</p></div><div class="le-road-symbol" aria-hidden="true"><svg viewBox="0 0 120 90" fill="none"><path d="M5 77 L28 57 L49 66 L75 35 L95 43 L115 8" stroke="#d7bb79" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M101 8h14v14" stroke="#d7bb79" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="57" r="4" fill="#d7bb79"/><circle cx="75" cy="35" r="4" fill="#d7bb79"/></svg></div></header><section><div class="le-section-head"><h2>Your training strategy</h2><p>Each phase builds on your own recorded progress.</p></div><div class="le-timeline">'+m.phases.map(p=>'<article class="le-phase"><div class="le-phase-period">'+clean(p[0])+'</div><div class="le-phase-dot" aria-hidden="true"></div><div class="le-phase-card"><h3>'+clean(p[1])+'</h3><p>'+clean(p[2])+'</p></div></article>').join('')+'</div></section><section><div class="le-section-head"><h2>Weekly priorities</h2></div><div class="le-action-grid">'+m.actions.map(a=>'<article class="le-action"><h3>'+clean(a[0])+'</h3><p>'+clean(a[1])+'</p></article>').join('')+'</div></section>'+(m.measures.length?'<section><div class="le-section-head"><h2>How we measure progress</h2></div><div class="le-measure-grid">'+m.measures.map(a=>'<article class="le-measure"><h3>'+clean(a[0])+'</h3><p>'+clean(a[1])+'</p></article>').join('')+'</div></section>':'')+(m.fallback?'<section class="le-fallback"><h2>When life gets busy</h2><p>'+clean(m.fallback)+'</p></section>':'')+'<section class="le-review"><div><h2>Next review</h2><p>'+clean(m.review)+'</p></div><button type="button" class="le-outline" data-le-go="progress">View progress →</button></section>'+(full||archived.length?'<details class="le-details"><summary>Coaching notes and historical records</summary>'+(full?'<p class="le-full">'+clean(full)+'</p>':'')+archived.map(r=>'<details><summary>'+clean(r.title)+'</summary><p class="le-full">'+clean(String(r.body||'').replace(/\\n/g,'\n'))+'</p></details>').join('')+'</details>':'')+(m.updated?'<p class="le-road-updated">Last updated '+clean(m.updated)+'</p>':'')+'</div>';
  host.querySelectorAll('[data-le-go]').forEach(b=>b.onclick=()=>go(b.dataset.leGo));
 }
 const previousGuidance=typeof coachingGuidanceMarkup==='function'?coachingGuidanceMarkup:null;
@@ -62,7 +62,79 @@ function arrangeProgress(){
 }
 const previousProgress=clientProgress;clientProgress=function(){const result=previousProgress.apply(this,arguments);arrangeProgress();return result;};
 const previousRender=renderClient;renderClient=function(){if(eligible()&&state.clientView==='roadmap'){nav()?.classList.remove('hidden');addNav();renderRoadmap();return;}const result=previousRender.apply(this,arguments);addNav();compactToday();return result;};
+
+/* Coach-only roadmap authoring. Owner constraints are also enforced by table RLS. */
+function coachRoadmapEditor(){
+ const host=document.getElementById('clientWorkspaceBody'),client=state.client,account=state.user?.id,preview=!!state.preview;
+ if(!host||state.role!=='coach'||!client)return;
+ if(!Array.isArray(state.data.coachingGuidance))state.data.coachingGuidance=[];
+ const existing=state.data.coachingGuidance.find(r=>r.client_id===client.id&&r.title===title);
+ const m=model();
+ const panel=el('section','le-editor');
+ panel.innerHTML='<header class="le-editor-head"><div><p>COACH WORKSPACE</p><h2>'+clean(client.display_name)+' · Roadmap</h2><p>Update the client-facing strategy after each review. Workouts and nutrition prescriptions stay separate.</p></div><button type="button" class="btn ghost small" data-le-preview>View client roadmap →</button></header><form class="le-editor-form"><div class="le-editor-block"><h3>Main objective</h3><label>Headline<input name="focus" required maxlength="100" value="'+clean(m.focus)+'"></label><label>Personal context<textarea name="subtitle" required maxlength="400" rows="2">'+clean(m.subtitle)+'</textarea></label></div><div class="le-editor-block"><div class="le-editor-bar"><h3>Coaching phases</h3><button type="button" class="le-outline" data-add="phase">+ Add phase</button></div><div data-rows="phase"></div></div><div class="le-editor-block"><div class="le-editor-bar"><h3>Weekly priorities</h3><button type="button" class="le-outline" data-add="action">+ Add priority</button></div><div data-rows="action"></div></div><div class="le-editor-block"><div class="le-editor-bar"><h3>Progress markers</h3><button type="button" class="le-outline" data-add="measure">+ Add marker</button></div><div data-rows="measure"></div></div><div class="le-editor-block"><h3>Busy-week plan & review</h3><label>Fallback plan<textarea name="fallback" maxlength="700" rows="3">'+clean(m.fallback)+'</textarea></label><label>Next coaching review<textarea name="review" required maxlength="500" rows="2">'+clean(m.review)+'</textarea></label></div><div class="le-editor-save"><p role="status" aria-live="polite" data-save-status></p><button class="btn primary" type="submit">Save &amp; publish roadmap</button></div></form>';
+ host.replaceChildren(panel);
+ const form=panel.querySelector('form'),status=panel.querySelector('[data-save-status]');
+ const stillHere=()=>state.role==='coach'&&state.client?.id===client.id&&state.user?.id===account&&panel.isConnected;
+ const labels={phase:['Period / review window','Phase name','Specific objective'],action:['Priority','Weekly action'],measure:['Marker','What we track']};
+ function addRow(kind,values=[]){
+  const target=form.querySelector('[data-rows="'+kind+'"]'),row=el('div','le-edit-row');row.dataset.editRow=kind;
+  row.innerHTML='<div class="le-edit-fields">'+labels[kind].map((label,i)=>'<label>'+label+(i===labels[kind].length-1?'<textarea rows="2" required maxlength="700">'+clean(values[i]||'')+'</textarea>':'<input required maxlength="120" value="'+clean(values[i]||'')+'">')+'</label>').join('')+'</div><div class="le-row-buttons"><button type="button" class="le-icon-btn" data-move="up" aria-label="Move '+kind+' earlier" title="Move earlier">↑</button><button type="button" class="le-icon-btn" data-move="down" aria-label="Move '+kind+' later" title="Move later">↓</button><button type="button" class="le-icon-btn" data-remove aria-label="Remove '+kind+'" title="Remove">×</button></div>';
+  row.querySelector('[data-remove]').onclick=()=>row.remove();row.querySelector('[data-move=up]').onclick=()=>{if(row.previousElementSibling)target.insertBefore(row,row.previousElementSibling)};row.querySelector('[data-move=down]').onclick=()=>{if(row.nextElementSibling)target.insertBefore(row.nextElementSibling,row)};target.append(row);
+ }
+ m.phases.forEach(v=>addRow('phase',v));m.actions.forEach(v=>addRow('action',v));m.measures.forEach(v=>addRow('measure',v));
+ panel.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{addRow(b.dataset.add);form.querySelector('[data-rows="'+b.dataset.add+'"] .le-edit-row:last-child input')?.focus();});
+ panel.querySelector('[data-le-preview]').onclick=()=>{if(!stillHere()||!eligible())return;document.getElementById('clientHello').textContent=client.display_name;document.getElementById('returnCoach').classList.remove('hidden');show('#clientApp');state.clientView='roadmap';renderClient();};
+ if(!eligible())panel.querySelector('[data-le-preview]').disabled=true;
+ let current=existing,saving=false;
+ form.onsubmit=async event=>{
+  event.preventDefault();if(saving||!stillHere())return;
+  const txt=name=>String(form.elements.namedItem(name)?.value||'').trim();
+  const read=kind=>[...form.querySelectorAll('[data-edit-row="'+kind+'"]')].map(row=>[...row.querySelectorAll('input,textarea')].map(x=>x.value.trim()));
+  const phases=read('phase'),actions=read('action'),measures=read('measure');
+  const vals=[txt('focus'),txt('subtitle'),txt('fallback'),txt('review'),...phases.flat(),...actions.flat(),...measures.flat()];
+  if(!phases.length||!actions.length||!txt('focus')||!txt('subtitle')||!txt('review')||[...phases,...actions,...measures].some(x=>x.some(y=>!y))){status.textContent='Complete the required fields and keep at least one phase and priority.';return;}
+  if(vals.some(v=>/[|\r\n]/.test(v))){status.textContent='Please use one paragraph per field and avoid the vertical bar character (|).';return;}
+  const format=(k,list)=>list.map(v=>k+': '+v.join(' | '));
+  const updated=new Intl.DateTimeFormat('en-IE',{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Dublin'}).format(new Date());
+  const body=['Focus: '+txt('focus'),'Subtitle: '+txt('subtitle'),...format('Phase',phases),...format('Action',actions),...format('Measure',measures),...(txt('fallback')?['Fallback: '+txt('fallback')]:[]),'Review: '+txt('review'),'Updated: '+updated].join('\n');
+  const record={client_id:client.id,category:'recovery',title,body,published:true,ingredients:[]};
+  const btn=form.querySelector('[type=submit]');saving=true;btn.disabled=true;status.textContent='Saving…';
+  try{
+   let saved;
+   if(preview)saved={...record,id:current?.id||'preview-roadmap-'+client.id};
+   else {
+    let result=current?await db.from('client_coaching_guidance').update({body,published:true}).eq('id',current.id).eq('client_id',client.id).eq('body',current.body).eq('published',current.published).select():await db.from('client_coaching_guidance').insert(record).select();
+    if(result.error)throw new Error(result.error.message);
+    if(!Array.isArray(result.data)||result.data.length!==1)throw new Error('The saved plan has changed. Reopen this client and review the latest roadmap before saving.');
+    saved=result.data[0];
+   }
+   if(!stillHere())return;
+   const data=state.data.coachingGuidance;const i=data.findIndex(r=>r.id===saved.id);if(i>=0)data[i]=saved;else data.push(saved);current=saved;
+   status.textContent=preview?'Demo roadmap updated (not saved to live account).':'Published. The client sees this roadmap when they open or refresh the app.';
+  }catch(error){if(stillHere())status.textContent='Could not publish: '+String(error.message||error);}
+  finally{if(stillHere()){saving=false;btn.disabled=false;}}
+ };
+}
+if(typeof COACH_TABS!=='undefined'&&Array.isArray(COACH_TABS)&&!COACH_TABS.includes('roadmap')){
+ const i=COACH_TABS.indexOf('progress');COACH_TABS.splice(i>=0?i:COACH_TABS.length,0,'roadmap');
+}
+if(typeof renderClientWorkspace==='function'){
+ const originalWorkspace=renderClientWorkspace;
+ renderClientWorkspace=function(){
+  if(state.role!=='coach'||!state.client)return originalWorkspace.apply(this,arguments);
+  const host=document.getElementById('coachMain');const ready=host?.dataset.workspaceClient===state.client.id&&host.querySelector('#clientTabs')&&host.querySelector('#clientWorkspaceBody');
+  let result;
+  if(state.clientTab!=='roadmap'||!ready)result=originalWorkspace.apply(this,arguments);
+  const tabs=host?.querySelector('#clientTabs');if(!tabs)return result;
+  if(!tabs.querySelector('[data-client-tab="roadmap"]')){const b=el('button');b.type='button';b.dataset.clientTab='roadmap';b.textContent='Roadmap';tabs.insertBefore(b,tabs.querySelector('[data-client-tab="progress"]')||null);}
+  if(state.clientTab==='roadmap'){tabs.querySelectorAll('[data-client-tab]').forEach(b=>{let active=b.dataset.clientTab==='roadmap';b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});coachRoadmapEditor();}
+  return result;
+ };
+}
+
 const style=el('style');style.textContent=`
+.le-measure-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.le-measure{background:#fff;border:1px solid #e4e6e9;border-radius:12px;padding:14px}.le-measure h3{font-size:15px;color:#17263a}.le-measure p{font-size:13px;color:#45536a;margin-top:6px}.le-fallback{background:#edf1f6;border:1px solid #d6dde7;border-radius:13px;padding:17px;border-left:4px solid #b49152}.le-fallback h2{font-size:18px;margin-bottom:7px}.le-fallback p{font-size:14px;color:#45536a}.le-road-updated{font-size:12px;color:#536477;text-align:right}
+.le-editor{display:grid;gap:18px;max-width:1000px;margin:0 auto;width:100%;color:#17263a}.le-editor-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;background:#14263d;color:white;border-radius:15px;padding:22px}.le-editor-head h2{margin:4px 0 8px;color:white;font-size:25px}.le-editor-head p{margin:0;color:#e3e8ef;font-size:13px;line-height:1.45}.le-editor-head p:first-child{color:#d9bd7d;font-weight:800;letter-spacing:.1em;font-size:10px}.le-editor-head button{white-space:nowrap;background:white;color:#14263d}.le-editor-form{display:grid;gap:15px}.le-editor-block{background:white;border:1px solid #e3e6e9;border-radius:13px;padding:18px;display:grid;gap:12px}.le-editor-block h3{font-size:18px;margin:0}.le-editor-block label{font-size:12px;display:grid;gap:6px;font-weight:700;color:#45536a;min-width:0}.le-editor-block input,.le-editor-block textarea{width:100%;box-sizing:border-box;font:inherit;font-weight:400;font-size:14px;line-height:1.45;color:#17263a;background:#fff;border:1px solid #cdd4de;border-radius:8px;padding:10px;resize:vertical}.le-editor-bar{display:flex;gap:12px;align-items:center;justify-content:space-between}.le-edit-row{display:flex;align-items:flex-start;gap:9px;padding:12px 0;border-top:1px solid #e4e6e9}.le-edit-row:first-child{border-top:0}.le-edit-fields{flex:1;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.le-edit-row[data-edit-row=phase] .le-edit-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr)}.le-row-buttons{display:flex;gap:3px;align-items:center;padding-top:20px}.le-icon-btn{font:inherit;font-weight:700;background:white;color:#17263a;border:1px solid #d6dde7;border-radius:7px;width:30px;height:32px;cursor:pointer}.le-editor-save{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0}.le-editor-save p{font-size:13px;margin:0;color:#39465b}.le-editor-save button{white-space:nowrap}@media(max-width:680px){.le-editor-head{flex-direction:column}.le-edit-fields,.le-edit-row[data-edit-row=phase] .le-edit-fields{grid-template-columns:1fr}.le-editor-block{padding:12px}.le-row-buttons{flex-direction:column}.le-editor-save{flex-wrap:wrap}}
 .le-roadmap,.le-progress{--le-navy:#101e32;--le-gold:#b49152;--le-ink:#17263a;--le-line:#e4e6e9;display:grid;gap:22px;color:var(--le-ink);max-width:980px;margin:0 auto;width:100%;min-width:0}
 .le-roadmap h1,.le-progress h1,.le-roadmap h2,.le-progress h2,.le-roadmap h3,.le-progress h3{margin:0;line-height:1.2}
 .le-roadmap p,.le-progress p{margin:0;line-height:1.5}
@@ -87,5 +159,5 @@ const style=el('style');style.textContent=`
 @media(max-width:600px){.le-roadmap,.le-progress{gap:17px}.le-road-hero{padding:22px;border-radius:14px}.le-road-symbol{width:60px}.le-phase{grid-template-columns:75px 17px minmax(0,1fr);gap:6px}.le-phase-period{font-size:11px}.le-phase-dot:before{left:3px}.le-phase:not(:last-child) .le-phase-dot:after{left:7px}.le-phase-card{padding:12px}.le-phase-card p,.le-action p{font-size:13px}.le-action-grid{grid-template-columns:1fr 1fr}.le-action{padding:12px}.le-review{align-items:flex-start;flex-direction:column}.le-stat{padding:15px}.le-stat strong{font-size:25px}.le-explore button{padding:12px}.le-progress-tabs button{padding:10px 11px}.le-progress-head h1{font-size:27px}#clientNav.le-nav-roadmap button{font-size:9px;padding-inline:1px;letter-spacing:-.02em}#clientNav.le-nav-roadmap button span{font-size:18px}}
 `;document.head.append(style);
 if(eligible()){addNav();compactToday();}
-window.LegalEdgeClientRoadmap={model,arrangeProgress};
+window.LegalEdgeClientRoadmap={model,arrangeProgress,coachRoadmapEditor};
 })();
