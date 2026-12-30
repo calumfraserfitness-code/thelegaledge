@@ -171,8 +171,8 @@ async function tick(){await new Promise(r=>setTimeout(r,0));}
  assert.equal(doc.querySelector('.dn-recipe-title').textContent,'Egg wrap','Home opens the exact assigned recipe');
  assert.match(doc.querySelector('[role=dialog]').textContent,/Cook the eggs/);
  doc.querySelector('#dnClose').click();
- assert.equal(doc.querySelectorAll('#clientNav button').length,6);
- assert.deepEqual([...doc.querySelectorAll('#clientNav button')].map(b=>b.dataset.clientView),['today','training','nutrition','checkin','progress','support']);
+ assert.equal(doc.querySelectorAll('#clientNav button').length,7);
+ assert.deepEqual([...doc.querySelectorAll('#clientNav button')].map(b=>b.dataset.clientView),['today','training','nutrition','checkin','roadmap','progress','support']);
  doc.querySelector('#dnIdeas').click();assert(doc.querySelector('#dnIdeaGroup'));assert(doc.querySelector('[role=dialog]').textContent.includes('No AI credits needed'));const intakeBefore=doc.querySelector('.dn-intake strong').textContent;[...doc.querySelectorAll('[data-idea-choose]')].find(b=>b.closest('article').textContent.includes('Egg wrap')).click();await tick();assert.equal(doc.querySelectorAll('.dn-eaten').length,0,'Choosing idea does not mark eaten');assert.equal(doc.querySelector('.dn-intake strong').textContent,intakeBefore);doc.querySelector('#dnAnywhere').click();doc.querySelector('#faMealIdeas').click();assert(doc.querySelector('#dnSearch'),'Assigned search is accessible from packaged food search');doc.querySelector('#dnClose').click();
  run(`localStorage.setItem('legal-edge-day-type:sample:'+state.client.id,JSON.stringify({date:localCoachingDate(),type:'deadline'}));
  state.data.nutritionPlans.push({id:'busy',client_id:state.client.id,day_type:'Busy Day'});
