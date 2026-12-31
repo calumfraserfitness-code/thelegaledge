@@ -37,6 +37,56 @@
     .rp-library .rp-visual{width:var(--le-exercise-frame);max-width:100%}
     .rp-visual[hidden]{display:none!important}
   </style>
+  <style id="le-training-set-layout">
+    .le-warmup-card{display:flex;align-items:flex-start;gap:12px;padding:12px;margin:12px 0;border:1px solid #d5c9ad;border-radius:10px;background:#faf6ed;color:#17283b;line-height:1.45}
+    .le-warmup-card strong{display:block;font-size:.95rem}.le-warmup-card small{display:block;margin-top:3px;color:#475569}
+    .le-warmup-mark{flex:none;font-weight:700;font-size:.75rem;letter-spacing:.04em;color:#795e2b}
+    .le-drop-row{background:#faf6ed!important}.le-drop-row .lift-set-heading b{font-size:.72rem;line-height:1.1}.le-pair-label{display:inline-block;margin:4px 0;color:#785b20;font-weight:700;font-size:.8rem}
+  </style>
+  <script>
+    document.addEventListener('DOMContentLoaded',()=>{
+      if(typeof exerciseCard!=='function')return;
+      const warmup="Warm-up: 1 × 12–15 easy reps at a light load (or enough assistance). Leave at least 4–5 reps in reserve; use additional short ramp-up sets before heavy lifts as needed. Follow all movement restrictions.";
+      const baseCard=exerciseCard;
+      exerciseCard=function(ex,loggable=false){
+        const note=String(ex.coach_instructions||'');
+        const warm=note.startsWith(warmup);
+        const shown=warm?{...ex,coach_instructions:note.slice(warmup.length).trim()}:ex;
+        const html=baseCard(shown,loggable);
+        const count=Number(ex.sets||1),drops=Number(ex.drop_sets||0);
+        if(!warm&&!drops&&!ex.superset_group)return html;
+        const t=document.createElement('template');t.innerHTML=html;
+        const card=t.content.querySelector('.exercise-card');if(!card)return html;
+        const form=card.querySelector('form[data-exercise-log]');
+        if(warm&&exerciseTrackingMode(ex)==='reps'){
+          const prep=document.createElement('div');prep.className='le-warmup-card';
+          prep.innerHTML='<span class="le-warmup-mark">WARM-UP</span><div><strong>1 set · 12–15 easy reps</strong><small>Light load or assistance; leave 4–5 reps in reserve. For heavy lifts, add short ramp-up sets if needed. Follow movement restrictions. Separate from working-set logs.</small></div>';
+          const header=form?.querySelector('.lift-table-head');
+          if(header)header.before(prep);else card.querySelector('.exercise-title')?.after(prep);
+        }
+        if(ex.superset_group){
+          const label=(ex.combination_type==='triset'?'Tri-set ':'Superset ')+ex.superset_group;
+          if(!Array.from(card.querySelectorAll('.pill')).some(p=>p.textContent.trim()===label)){
+            const group=document.createElement('span');group.className='le-pair-label';group.textContent=label+' · alternate exercises, then rest';card.querySelector('.exercise-title')?.after(group);
+          }
+        }
+        if(form&&drops>0&&exerciseTrackingMode(ex)==='reps'){
+          for(let n=1;n<=drops;n++){
+            const reps=form.querySelector('input[name="reps_'+(count+n)+'"]');const row=reps?.closest('.le-lift-row,.set-log-row');if(!row)continue;
+            row.classList.add('le-drop-row');
+            const title=row.querySelector('.lift-set-heading b')||row.querySelector('b');
+            if(title){title.textContent='Drop '+n;title.setAttribute('aria-label','Drop set '+n);}
+            const target=row.querySelector('.lift-target');
+            if(target){const targetReps=String(ex.drop_reps||'Coach target');const reduced=ex.drop_percent?'Reduce '+ex.drop_percent+'%':'Reduce load';target.textContent=targetReps+' reps';const sub=document.createElement('span');sub.className='lift-next-weight';sub.textContent=reduced;target.append(sub);target.setAttribute('aria-label',targetReps+' reps. '+reduced+' from the preceding set.');target.title='After the final working set; use controlled technique and follow the coach’s effort target.';}
+            const last=row.querySelector('.last-set');if(last){last.textContent='—';last.title='Drop sets tracked separately from working-set comparisons.';}
+            reps.setAttribute('aria-label','Drop '+n+' reps');
+            row.querySelector('input[name="load_'+(count+n)+'"]')?.setAttribute('aria-label','Drop '+n+' weight');
+          }
+        }
+        return t.innerHTML;
+      };
+    });
+  </script>
 </head>
 <body>
   <div id="toast" class="toast" aria-live="polite"></div>
