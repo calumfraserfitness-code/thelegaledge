@@ -70,6 +70,16 @@
             const group=document.createElement('span');group.className='le-pair-label';group.textContent=label+' · alternate exercises, then rest';card.querySelector('.exercise-title')?.after(group);
           }
         }
+        if(drops>0&&exerciseTrackingMode(ex)==='reps'){
+          const explanation=card.querySelector('.technique-note');
+          const instruction='No rest between the final working set and the drop set, or between successive drops. Take only the time needed to change the weight safely, then continue with controlled reps to extend the muscle stimulus. Keep the movement smooth and stop if technique deteriorates.';
+          if(explanation){
+            const cue=document.createElement('p');cue.className='le-drop-transition';cue.textContent=instruction;explanation.append(cue);
+          }else{
+            const cue=document.createElement('p');cue.className='le-drop-transition';cue.textContent=instruction;
+            if(form)form.before(cue);else card.append(cue);
+          }
+        }
         if(form&&drops>0&&exerciseTrackingMode(ex)==='reps'){
           for(let n=1;n<=drops;n++){
             const reps=form.querySelector('input[name="reps_'+(count+n)+'"]');const row=reps?.closest('.le-lift-row,.set-log-row');if(!row)continue;
@@ -77,7 +87,7 @@
             const title=row.querySelector('.lift-set-heading b')||row.querySelector('b');
             if(title){title.textContent='Drop '+n;title.setAttribute('aria-label','Drop set '+n);}
             const target=row.querySelector('.lift-target');
-            if(target){const targetReps=String(ex.drop_reps||'Coach target');const reduced=ex.drop_percent?'Reduce '+ex.drop_percent+'%':'Reduce load';target.textContent=targetReps+' reps';const sub=document.createElement('span');sub.className='lift-next-weight';sub.textContent=reduced;target.append(sub);target.setAttribute('aria-label',targetReps+' reps. '+reduced+' from the preceding set.');target.title='After the final working set; use controlled technique and follow the coach’s effort target.';}
+            if(target){const targetReps=String(ex.drop_reps||'Coach target');const reduced=ex.drop_percent?'Reduce '+ex.drop_percent+'%':'Reduce load';target.textContent=targetReps+' reps';const sub=document.createElement('span');sub.className='lift-next-weight';sub.textContent=reduced+' · no rest';target.append(sub);target.setAttribute('aria-label',targetReps+' reps. '+reduced+' from the preceding set with no planned rest.');target.title='Change the load safely and continue immediately with controlled technique; follow the coach’s effort target.';}
             const last=row.querySelector('.last-set');if(last){last.textContent='—';last.title='Drop sets tracked separately from working-set comparisons.';}
             reps.setAttribute('aria-label','Drop '+n+' reps');
             row.querySelector('input[name="load_'+(count+n)+'"]')?.setAttribute('aria-label','Drop '+n+' weight');
