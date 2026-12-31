@@ -1,0 +1,28 @@
+name: Validate prepared Apple steps shortcut
+on:
+  push:
+    branches: [release/daily-nutrition-20261009]
+    paths: ['client-app-v3/shortcuts/**', 'client-app-v3/tests/shortcut-steps.mjs', 'supabase/functions/health-device-ingest/normalize.mjs', '.github/workflows/apple-steps-shortcut.yml']
+  pull_request:
+    paths: ['client-app-v3/shortcuts/**', 'client-app-v3/tests/shortcut-steps.mjs', 'supabase/functions/health-device-ingest/normalize.mjs', '.github/workflows/apple-steps-shortcut.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    # The unsigned plist is portable; Apple signing still requires an iCloud-signed-in Mac.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Validate unsigned plist and reference wiring
+        run: python3 client-app-v3/shortcuts/validate_steps.py
+      - name: Test server normalization
+        run: node client-app-v3/tests/shortcut-steps.mjs
+      - name: Explain device release gate
+        run: echo 'Apple signing requires an iCloud-signed-in Mac. Use the included Mac helper, then verify on a physical iPhone before client rollout.'

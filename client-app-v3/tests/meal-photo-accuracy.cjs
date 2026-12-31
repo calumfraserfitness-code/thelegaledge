@@ -1,0 +1,12 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path');
+const root=path.join(__dirname,'..'),s=fs.readFileSync(path.join(root,'daily-nutrition.js'),'utf8'),css=fs.readFileSync(path.join(root,'daily-nutrition.css'),'utf8');
+const fn=vm.runInNewContext(s.slice(s.indexOf(' function mealPhotoKey('),s.indexOf(' function mealPhoto('))+';mealPhotoKey');
+const meal=(name,foods)=>fn({}, {name,ingredients:foods.map(name=>({name}))});
+assert.equal(meal('Chicken wrap',['Chicken breast','Tortilla']),'wrap');assert.equal(meal('Turkey wrap',['Turkey breast','Tortilla']),'turkey-wrap');
+assert.equal(meal('Turkey wrap',['Tuna','Tortilla']),'');
+for(const filling of ['Tuna','Beef','Falafel','Tofu','Salmon','Egg','Ham'])assert.equal(meal(filling+' wrap',[filling,'Tortilla']),'');
+assert.equal(meal('Chicken and rice',['Chicken breast','White rice','Broccoli']),'chicken');assert.equal(meal('Chicken and sweet potato',['Chicken breast','Sweet potato','Broccoli']),'chicken-sweet');
+assert.equal(meal('Salmon rice bowl',['Salmon','White rice']),'salmon-rice');
+const keys=[...s.slice(s.indexOf(' function mealPhotoKey('),s.indexOf(' function mealPhoto(')).matchAll(/return '([a-z-]+)'/g)].map(x=>x[1]);for(const k of keys)assert(css.includes('.dn-photo-'+k+'{')||css.includes('.dn-photo-'+k+','),k);
+for(const name of ['meal-guide-atlas.webp','meal-guide-dinners.webp','meal-guide-everyday.webp'])assert(fs.statSync(path.join(root,'assets',name)).size>1000,name);
+console.log('PASS photo-key CSS coverage, image assets, protein and starch accuracy, and no unrelated wrap picture.');

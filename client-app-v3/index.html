@@ -5,85 +5,182 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101722">
   <title>The Legal Edge</title>
+  <style>body{margin:0;background:#f3f1eb;color:#101722;font:16px system-ui,sans-serif}.hidden{display:none!important}.auth-page{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}.auth-brand{background:#101722;color:white;padding:8vw}.auth-card{margin:auto;padding:28px;width:min(430px,80%);background:white;border-radius:18px;display:grid;gap:18px}.auth-card label{display:grid;gap:8px}.auth-card input,.auth-card button{font:inherit;padding:12px;border-radius:8px}.auth-logo{max-width:220px}.form-msg{font-size:14px}#startupRecovery{position:fixed;inset:20px 20px auto;z-index:1000;background:white;color:#101722;padding:24px;border:1px solid #b99853;border-radius:16px;box-shadow:0 8px 30px #0002}@media(max-width:680px){.auth-page{grid-template-columns:1fr}.auth-brand{padding:28px}.auth-card{margin:20px auto}}</style>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./assets/app-icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Lato:wght@400;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./app.css">
-  <link rel="stylesheet" href="./health.css">
-  <link rel="stylesheet" href="./firm-pilots.css?v=20260930-6">
-  <link rel="stylesheet" href="./pilot-showcase.css?v=20261002-1">
-  <link rel="stylesheet" href="./plan-experience.css?v=20260930-3">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4" defer></script>
-  <script src="./app-v2.js?v=20261008-6" defer></script>
-  <script src="./plan-experience.js?v=20260930-6" defer></script>
-  <script src="./firm-pilots.js?v=20261002-2" defer></script>
-  <script src="./pilot-showcase.js?v=20261002-1" defer></script>
-  <link rel="stylesheet" href="./coaching-workspace.css?v=20261001-1">
-  <script src="./coaching-workspace.js?v=20261002-2" defer></script>
-  <link rel="stylesheet" href="./production-workflows.css?v=20261001-1">
-  <script src="./production-workflows.js?v=20261008-4" defer></script>
-  <link rel="stylesheet" href="./legal-edge-brand.css?v=20261002-2">
-  <script src="./exercise-demos.js?v=20261008-4" defer></script>
-  <link rel="stylesheet" href="./clarity.css?v=20261007-4">
-  <script src="./clarity.js?v=20261007-4" defer></script>
-  <link rel="stylesheet" href="./coaching-refresh.css?v=schedule-20261008-20261002-1">
-  <script src="./coaching-refresh.js?v=schedule-20261008-20261002-1" defer></script>
-  <script src="./device-setup.js?v=20261006-3" defer></script>
-  <script src="./live-connections.js?v=20261002-1" defer></script>
-  <script src="./coach-health.js?v=20261002-1" defer></script>
-  <script src="./hevy.js?v=20261003-1" defer></script>
-  <link rel="stylesheet" href="./onboarding-journey.css?v=20261005-4">
-  <script src="./onboarding-journey.js?v=20261005-5" defer></script>
-  <link rel="stylesheet" href="./connections-hub.css?v=20261005-3">
-  <script src="./phone-connection.js?v=20261006-3" defer></script>
-  <link rel="stylesheet" href="./phone-connection.css?v=20261006-1">
-  <script src="./connections-hub.js?v=20261006-1" defer></script>
-  <script src="./onboarding-profile.js?v=20261005-2" defer></script>
-  <script src="./onboarding-resources.js?v=20261005-3" defer></script>
-  <script src="./phone-first.js?v=20261006-5" defer></script>
-  <link rel="stylesheet" href="./coach-simplicity.css?v=20261005-2">
-  <script src="./coach-simplicity.js?v=20261005-2" defer></script>
-  <script src="./onboarding-documents.js?v=20261005-2" defer></script>
-  <link rel="stylesheet" href="./navigation-clear.css?v=20261007-5">
-  <script src="./navigation-clear.js?v=20261007-6" defer></script>
-  <script src="./client-integrity.js?v=20261006-5" defer></script>
-  <script src="./coaching-completion.js?v=20261007-1" defer></script>
-  <script src="./onboarding-setup.js?v=20261006-1" defer></script>
-  <link rel="stylesheet" href="./daily-tools.css?v=20261007-1">
-  <script src="./daily-tools.js?v=20261007-2" defer></script>
-  <link rel="stylesheet" href="./meal-library.css?v=20261007-2">
-  <script src="./meal-library-preview.js?v=20261007-2" defer></script>
-  <script src="./meal-library.js?v=20261007-2" defer></script>
-  <link rel="stylesheet" href="./client-polish.css?v=20261007-2">
-  <script src="./client-polish.js?v=20261007-3" defer></script>
-  <script src="./launch-ready.js?v=20261007-3" defer></script>
-  <link rel="stylesheet" href="./free-health.css?v=20261007-1">
-  <script src="./free-health.js?v=20261008-1" defer></script>
-  <link rel="stylesheet" href="./performance-ready.css?v=20261007-1">
-  <script src="./performance-ready.js?v=20261008-5" defer></script>
-  <link rel="stylesheet" href="./calm-experience.css?v=20261008-2">
-  <script src="./calm-experience.js?v=20261008-2" defer></script>
-  <link rel="stylesheet" href="./gym-options.css?v=20261008-1">
-  <script src="./gym-options.js?v=20261008-1" defer></script>
-<link rel="stylesheet" href="./client-summary.css?v=20261008-1">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Lato:wght@400;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <script src="./production-mode.js?v=20261010-1"></script>
+  <script src="./vendor/supabase-2.107.0.js" defer fetchpriority="high"></script>
+ <link rel="stylesheet" href="./app-runtime.css?v=20261229-progress-one-two">
+ <script src="./app-runtime.js?v=20261229-progress-one-two" defer fetchpriority="high"></script>
+  <link rel="stylesheet" href="./client-baseline.css?v=20261229-progress-one-two">
+  <script src="./client-baseline.js?v=20261229-progress-one-two" defer></script>
+  <script src="./client-roadmap.js?v=20261230-whole-person-v4" defer></script>
+  <style id="exercise-image-alignment-20261231">
+    /* One frame system, shared by every client and coach preview. */
+    :root{--le-exercise-frame:240px;--le-exercise-thumb:88px;--le-exercise-surface:#eef0f2}
+    .rp-visual,.exercise-photo{box-sizing:border-box;display:block;width:var(--le-exercise-frame);max-width:100%;margin:12px 0;border:1px solid #e5e1d8;border-radius:10px;overflow:hidden;background:var(--le-exercise-surface)}
+    .rp-visual:not(.rp-atlas)>img,.exercise-photo{display:block;width:100%;height:auto;max-height:none;aspect-ratio:1/1;object-fit:contain;object-position:center;background:var(--le-exercise-surface)}
+    .exercise-photo{width:var(--le-exercise-frame)}
+    .rp-visual.rp-atlas>.rp-photo-tile{box-sizing:border-box;width:100%;height:auto;aspect-ratio:1/1;overflow:hidden}
+    /* Preserve the original atlas crop; never stretch the full sheet into the frame. */
+    .rp-visual.rp-atlas>.rp-photo-tile>img{width:400%;height:200%;max-width:none;max-height:none;aspect-ratio:auto;object-fit:fill}
+    .lift-movement-guide>summary{display:flex;align-items:center;gap:12px;min-width:0}
+    .lift-movement-guide>summary>.rp-visual{width:var(--le-exercise-thumb);max-width:100%;flex:0 0 auto;margin:0}
+    .lift-movement-guide[open]>summary{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+    .lift-movement-guide[open]>summary>.rp-visual{width:var(--le-exercise-frame);max-width:100%;margin:0}
+    .lift-movement-guide>summary>.rp-visual figcaption{display:none}
+    .rp-library .rp-demo{min-width:0}
+    .rp-library .rp-visual{width:var(--le-exercise-frame);max-width:100%}
+    .rp-visual[hidden]{display:none!important}
+  </style>
+  <style id="le-training-set-layout">
+    .le-warmup-card{display:flex;align-items:flex-start;gap:12px;padding:12px;margin:12px 0;border:1px solid #d5c9ad;border-radius:10px;background:#faf6ed;color:#17283b;line-height:1.45}
+    .le-warmup-card strong{display:block;font-size:.95rem}.le-warmup-card small{display:block;margin-top:3px;color:#475569}
+    .le-warmup-mark{flex:none;font-weight:700;font-size:.75rem;letter-spacing:.04em;color:#795e2b}
+    .le-drop-row{background:#faf6ed!important}.le-drop-row .lift-set-heading b{font-size:.72rem;line-height:1.1}.le-pair-label{display:inline-block;margin:4px 0;color:#785b20;font-weight:700;font-size:.8rem}
+  </style>
+  <script>
+    document.addEventListener('DOMContentLoaded',()=>{
+      if(typeof exerciseCard!=='function')return;
+      const warmup="Warm-up: 1 × 12–15 easy reps at a light load (or enough assistance). Leave at least 4–5 reps in reserve; use additional short ramp-up sets before heavy lifts as needed. Follow all movement restrictions.";
+      const baseCard=exerciseCard;
+      exerciseCard=function(ex,loggable=false){
+        const note=String(ex.coach_instructions||'');
+        const warm=note.startsWith(warmup);
+        const shown=warm?{...ex,coach_instructions:note.slice(warmup.length).trim()}:ex;
+        const html=baseCard(shown,loggable);
+        const count=Number(ex.sets||1),drops=Number(ex.drop_sets||0);
+        if(!warm&&!drops&&!ex.superset_group)return html;
+        const t=document.createElement('template');t.innerHTML=html;
+        const card=t.content.querySelector('.exercise-card');if(!card)return html;
+        const form=card.querySelector('form[data-exercise-log]');
+        if(warm&&exerciseTrackingMode(ex)==='reps'){
+          const prep=document.createElement('div');prep.className='le-warmup-card';
+          prep.innerHTML='<span class="le-warmup-mark">WARM-UP</span><div><strong>1 set · 12–15 easy reps</strong><small>Light load or assistance; leave 4–5 reps in reserve. For heavy lifts, add short ramp-up sets if needed. Follow movement restrictions. Separate from working-set logs.</small></div>';
+          const header=form?.querySelector('.lift-table-head');
+          if(header)header.before(prep);else card.querySelector('.exercise-title')?.after(prep);
+        }
+        if(ex.superset_group){
+          const label=(ex.combination_type==='triset'?'Tri-set ':'Superset ')+ex.superset_group;
+          if(!Array.from(card.querySelectorAll('.pill')).some(p=>p.textContent.trim()===label)){
+            const group=document.createElement('span');group.className='le-pair-label';group.textContent=label+' · alternate exercises, then rest';card.querySelector('.exercise-title')?.after(group);
+          }
+        }
+        if(drops>0&&exerciseTrackingMode(ex)==='reps'){
+          const explanation=card.querySelector('.technique-note');
+          const instruction='No rest between the final working set and the drop set, or between successive drops. Take only the time needed to change the weight safely, then continue with controlled reps to extend the muscle stimulus. Keep the movement smooth and stop if technique deteriorates.';
+          if(explanation){
+            const cue=document.createElement('p');cue.className='le-drop-transition';cue.textContent=instruction;explanation.append(cue);
+          }else{
+            const cue=document.createElement('p');cue.className='le-drop-transition';cue.textContent=instruction;
+            if(form)form.before(cue);else card.append(cue);
+          }
+        }
+        if(form&&drops>0&&exerciseTrackingMode(ex)==='reps'){
+          for(let n=1;n<=drops;n++){
+            const reps=form.querySelector('input[name="reps_'+(count+n)+'"]');const row=reps?.closest('.le-lift-row,.set-log-row');if(!row)continue;
+            row.classList.add('le-drop-row');
+            const title=row.querySelector('.lift-set-heading b')||row.querySelector('b');
+            if(title){title.textContent='Drop '+n;title.setAttribute('aria-label','Drop set '+n);}
+            const target=row.querySelector('.lift-target');
+            if(target){const targetReps=String(ex.drop_reps||'Coach target');const reduced=ex.drop_percent?'Reduce '+ex.drop_percent+'%':'Reduce load';target.textContent=targetReps+' reps';const sub=document.createElement('span');sub.className='lift-next-weight';sub.textContent=reduced+' · no rest';target.append(sub);target.setAttribute('aria-label',targetReps+' reps. '+reduced+' from the preceding set with no planned rest.');target.title='Change the load safely and continue immediately with controlled technique; follow the coach’s effort target.';}
+            const last=row.querySelector('.last-set');if(last){last.textContent='—';last.title='Drop sets tracked separately from working-set comparisons.';}
+            reps.setAttribute('aria-label','Drop '+n+' reps');
+            row.querySelector('input[name="load_'+(count+n)+'"]')?.setAttribute('aria-label','Drop '+n+' weight');
+          }
+        }
+        return t.innerHTML;
+      };
+    });
+  </script>
+  <style id="le-new-training-badges">
+    .le-new-badge{display:inline-flex!important;align-items:center;justify-content:center;flex:none;min-height:26px;padding:3px 9px;border:1px solid #d5bd85;border-radius:20px;background:#fff2cf;color:#69490c;font:700 11px/1.1 system-ui,sans-serif;letter-spacing:.015em;vertical-align:middle;white-space:nowrap;margin-left:8px;cursor:pointer}
+    .le-new-badge:focus-visible{outline:2px solid #8a641c;outline-offset:3px}
+    #clientNav [data-client-view="training"]{position:relative}
+    #clientNav [data-client-view="training"].le-training-unread::after{content:"";position:absolute;top:6px;right:calc(50% - 19px);width:7px;height:7px;background:#b99853;border:1px solid #fff;border-radius:50%;pointer-events:none}
+  </style>
+  <script>
+    document.addEventListener('DOMContentLoaded',()=>{
+      const main=document.getElementById('clientMain'),nav=document.querySelector('#clientNav [data-client-view="training"]');
+      if(!main||!nav||typeof state==='undefined')return;
+      const featureNames={warmup:'Warm-up sets',pair:'Supersets and paired exercises',drop:'Drop sets'};
+      const memory=new Set(),pending=new Map();
+      const scope=()=>{if(document.getElementById('clientApp').classList.contains('hidden')||!state.user?.id||!state.client?.id)return null;if(state.role==='client'&&!state.preview)return 'client:'+state.user.id+':'+state.client.id;if(state.role==='coach')return 'coach-preview:'+state.user.id+':'+state.client.id;return null;};
+      const hash=values=>{let h=2166136261;for(const c of values.sort().join('|'))h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0).toString(36)};
+      const assignments=()=>{
+        const list=(state.data?.programs||[]).filter(p=>p.status==='active').flatMap(p=>(p.days||[]).flatMap(d=>d.exercises||[]));
+        const values={warmup:[],pair:[],drop:[]};
+        for(const e of list){
+          if(String(e.coach_instructions||'').startsWith('Warm-up: 1 × 12–15 easy reps'))values.warmup.push(e.id);
+          if(e.superset_group)values.pair.push([e.id,e.superset_group,e.combination_type,e.sets].join(':'));
+          if(Number(e.drop_sets)>0)values.drop.push([e.id,e.drop_sets,e.drop_reps,e.drop_percent].join(':'));
+        }
+        return Object.fromEntries(Object.entries(values).filter(([,v])=>v.length).map(([k,v])=>[k,'le-seen-training:v1:'+scope()+':'+k+':'+hash(v)]));
+      };
+      const seen=key=>{if(memory.has(key))return true;try{return localStorage.getItem(key)==='1'}catch{return false}};
+      const updateNav=()=>{const account=scope(),keys=account?assignments():{};const unread=Object.values(keys).some(k=>!seen(k));nav.classList.toggle('le-training-unread',unread);if(unread)nav.setAttribute('aria-label','Training, new training updates');else if(nav.getAttribute('aria-label')==='Training, new training updates')nav.removeAttribute('aria-label');};
+      const acknowledge=(key,account)=>{if(!account||scope()!==account)return;memory.add(key);try{localStorage.setItem(key,'1')}catch{}updateNav();};
+      const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+        for(const entry of entries){
+          const button=entry.target;
+          if(!entry.isIntersecting||entry.intersectionRatio<0.7){
+            clearTimeout(pending.get(button));pending.delete(button);continue;
+          }
+          if(pending.has(button))continue;
+          pending.set(button,setTimeout(()=>{
+            pending.delete(button);
+            if(button.isConnected&&!document.hidden&&scope()===button.dataset.leAccount){
+              acknowledge(button.dataset.leSeenKey,button.dataset.leAccount);
+              observer.unobserve(button);
+            }
+          },1800));
+        }
+      },{threshold:[0,0.7]}):null;
+      const selector={warmup:'.le-warmup-card strong',pair:'.training-rounds article b,.le-pair-label',drop:'.technique-note b,.le-drop-row .lift-set-heading'};
+      const render=()=>{
+        const account=scope(),keys=account?assignments():{};
+        main.querySelectorAll('.le-new-badge').forEach(b=>{if(!account||b.dataset.leAccount!==account||keys[b.dataset.leFeature]!==b.dataset.leSeenKey){observer?.unobserve(b);clearTimeout(pending.get(b));pending.delete(b);b.remove();}});
+        updateNav();
+        if(!account)return;
+        for(const [feature,key] of Object.entries(keys)){
+          if(seen(key)||main.querySelector('.le-new-badge[data-le-feature="'+feature+'"]'))continue;
+          const target=main.querySelector(selector[feature]);if(!target)continue;
+          const badge=document.createElement('button');badge.type='button';badge.className='le-new-badge';badge.textContent='New';badge.title='Mark update as seen';badge.setAttribute('aria-label',featureNames[feature]+': new update, mark as seen');badge.dataset.leFeature=feature;badge.dataset.leSeenKey=key;badge.dataset.leAccount=account;
+          badge.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();acknowledge(key,account);observer?.unobserve(badge);clearTimeout(pending.get(badge));pending.delete(badge);badge.remove();});
+          if(feature==='warmup')target.append(badge);else target.after(badge);
+          observer?.observe(badge);
+        }
+      };
+      let queued=false;
+      const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;for(const [b,timer] of pending)if(!b.isConnected){clearTimeout(timer);pending.delete(b);observer?.unobserve(b);}render();});};
+      new MutationObserver(schedule).observe(main,{childList:true,subtree:true});
+      new MutationObserver(schedule).observe(document.getElementById('clientApp'),{attributes:true,attributeFilter:['class']});
+      window.addEventListener('storage',e=>{if(e.key?.startsWith('le-seen-training:v1:'))schedule();});
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden){main.querySelectorAll('.le-new-badge').forEach(b=>{observer?.unobserve(b);observer?.observe(b);});schedule();}});
+      schedule();
+    });
+  </script>
 </head>
 <body>
   <div id="toast" class="toast" aria-live="polite"></div>
   <section id="auth" class="auth-page">
-    <div class="auth-brand"><img class="brand-logo auth-logo" src="https://www.thelegal-edge.com/assets/LEGAL_EDGE_LOGO.png" alt="The Legal Edge"><h1>Your coaching.<br><em>In one place.</em></h1><p>The Legal Edge client workspace.</p></div>
+    <div class="auth-brand"><img class="brand-logo auth-logo" src="./assets/legal-edge-logo.svg" alt="The Legal Edge"><h1>Your coaching.<br><em>In one place.</em></h1><p>The Legal Edge client workspace.</p></div>
     <form id="loginForm" class="auth-card">
       <div><span class="eyebrow">WELCOME BACK</span><h2>Sign in</h2><p class="muted">Use the secure account issued by your coach.</p></div>
       <label>Email<input id="email" type="email" autocomplete="email" required></label>
       <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
       <button class="btn primary" type="submit">Sign in</button>
       <button class="text-btn" id="resetBtn" type="button">Forgot password?</button>
-      <div id="authMsg" class="form-msg"></div>
+      <div id="authMsg" class="form-msg" role="status">Loading secure sign-in…</div>
       <p class="muted">Coach and client accounts use separate private workspaces.</p>
-      <a class="btn ghost" href="?workspace=demo&section=corporate">Explore the full app</a>
     </form>
   </section>
   <section id="recovery" class="auth-page hidden">
-    <div class="auth-brand"><img class="brand-logo auth-logo" src="https://www.thelegal-edge.com/assets/LEGAL_EDGE_LOGO.png" alt="The Legal Edge"><h1>Secure your<br><em>account.</em></h1><p>Choose a new password for your Legal Edge account.</p></div>
+    <div class="auth-brand"><img class="brand-logo auth-logo" src="./assets/legal-edge-logo.svg" alt="The Legal Edge"><h1>Secure your<br><em>account.</em></h1><p>Choose a new password for your Legal Edge account.</p></div>
     <form id="recoveryForm" class="auth-card">
       <div><span class="eyebrow">ACCOUNT RECOVERY</span><h2>Set a new password</h2></div>
       <label>New password<input name="new_password" type="password" autocomplete="new-password" minlength="12" required></label>
@@ -93,9 +190,13 @@
       <div id="recoveryMsg" class="form-msg" role="status"></div>
     </form>
   </section>
-  <div id="coachApp" class="app-shell hidden"><aside class="sidebar"><div class="side-brand"><img class="brand-logo shell-logo" src="https://www.thelegal-edge.com/assets/LEGAL_EDGE_LOGO.png" alt=""><div><strong>THE LEGAL EDGE</strong><span>Coach workspace</span></div></div><nav id="coachNav"><button class="side-link active" data-coach-view="dashboard"><span>⌂</span>Dashboard</button><button class="side-link" data-coach-view="clients"><span>◉</span>1-to-1 Clients</button><button class="side-link" data-coach-view="firms"><span>▤</span>Corporate</button></nav><div class="side-foot"><div class="avatar">CF</div><div><strong id="coachName">Calum Fraser</strong><span>Coach</span></div><button class="icon-btn logout" title="Sign out">↗</button></div></aside><header class="mobile-head"><div class="side-brand"><img class="brand-logo shell-logo" src="https://www.thelegal-edge.com/assets/LEGAL_EDGE_LOGO.png" alt=""><strong>THE LEGAL EDGE</strong></div><button id="mobileMenu" class="icon-btn">☰</button></header><main id="coachMain" class="main"></main></div>
-  <div id="clientApp" class="client-shell hidden"><header class="client-head"><div class="side-brand"><img class="brand-logo shell-logo" src="https://www.thelegal-edge.com/assets/LEGAL_EDGE_LOGO.png" alt=""><strong>THE LEGAL EDGE</strong></div><div class="head-actions"><button id="returnCoach" class="btn ghost small hidden" type="button">← Coach view</button><span id="clientHello"></span><details class="account-menu"><summary>Account</summary><div><button type="button" data-account-view="progress">Progress</button><button type="button" data-account-view="diagnostics">Diagnostics</button><button type="button" data-account-view="health">Connected health</button><button type="button" data-account-view="pilot">Firm resources</button><button type="button" class="logout">Sign out</button></div></details></div></header><main id="clientMain" class="client-main"></main><nav id="clientNav" class="client-nav"><button data-client-view="today"><span>⌂</span>Today</button><button class="active" data-client-view="planner"><span>▦</span>Planner</button><button data-client-view="training"><span>◇</span>Training</button><button data-client-view="nutrition"><span>○</span>Nutrition</button><button data-client-view="checkin"><span>✓</span>Check-ins</button></nav></div>
-<script src="./client-summary.js?v=20261008-1" defer></script>
+  <div id="coachApp" class="app-shell hidden"><aside class="sidebar"><div class="side-brand"><img class="brand-logo shell-logo" src="./assets/legal-edge-logo.svg" alt=""><div><strong>THE LEGAL EDGE</strong><span>Coach workspace</span></div></div><nav id="coachNav"><button class="side-link active" data-coach-view="dashboard"><span>⌂</span>Dashboard</button><button class="side-link" data-coach-view="clients"><span>◉</span>1-to-1 Clients</button><button class="side-link" data-coach-view="firms"><span>▤</span>Corporate</button></nav><div class="side-foot"><div class="avatar">CF</div><div><strong id="coachName">Calum Fraser</strong><span>Coach</span></div><button class="icon-btn logout" title="Sign out">↗</button></div></aside><header class="mobile-head"><div class="side-brand"><img class="brand-logo shell-logo" src="./assets/legal-edge-logo.svg" alt=""><strong>THE LEGAL EDGE</strong></div><button id="mobileMenu" class="icon-btn">☰</button></header><main id="coachMain" class="main"></main></div>
+  <div id="clientApp" class="client-shell hidden"><header class="client-head"><div class="side-brand"><img class="brand-logo shell-logo" src="./assets/legal-edge-logo.svg" alt=""><strong>THE LEGAL EDGE</strong></div><div class="head-actions"><button id="returnCoach" class="btn ghost small hidden" type="button">← Coach view</button><span id="clientHello"></span><details class="account-menu"><summary>Account</summary><div><button type="button" data-account-view="progress">Progress</button><button type="button" data-account-view="diagnostics">Diagnostics</button><button type="button" data-account-view="health">Connected health</button><button type="button" data-account-view="pilot">Firm resources</button><button type="button" class="logout">Sign out</button></div></details></div></header><main id="clientMain" class="client-main"></main><nav id="clientNav" class="client-nav"><button data-client-view="today"><span>⌂</span>Today</button><button class="active" data-client-view="planner"><span>▦</span>Planner</button><button data-client-view="training"><span>◇</span>Training</button><button data-client-view="nutrition"><span>○</span>Nutrition</button><button data-client-view="checkin"><span>✓</span>Check-ins</button></nav></div>
+  <section id="startupRecovery" hidden role="alert"><h2>The app couldn’t finish loading.</h2><p>Your saved records are safe. Reload to try a fresh copy.</p><button type="button" id="startupReload">Reload app</button></section>
+  <script>
+    (()=>{const panel=document.getElementById('startupRecovery');document.getElementById('startupReload').onclick=()=>{const url=new URL(location.href);url.searchParams.set('reload',Date.now().toString());location.replace(url.href);};window.legalEdgeRuntimeLoaded=()=>{panel.hidden=true;clearTimeout(timer);};const timer=setTimeout(()=>{if(!window.legalEdgeRuntimeReady)panel.hidden=false;},15000);window.addEventListener('error',event=>{if(event.target?.tagName==='SCRIPT'&&!window.legalEdgeRuntimeReady)panel.hidden=false;},true);})();
+  </script>
 </body>
 </html>
+
 
