@@ -19,6 +19,24 @@
   <link rel="stylesheet" href="./client-baseline.css?v=20261229-progress-one-two">
   <script src="./client-baseline.js?v=20261229-progress-one-two" defer></script>
   <script src="./client-roadmap.js?v=20261230-whole-person-v4" defer></script>
+  <style id="exercise-image-alignment-20261231">
+    /* One frame system, shared by every client and coach preview. */
+    :root{--le-exercise-frame:240px;--le-exercise-thumb:88px;--le-exercise-surface:#eef0f2}
+    .rp-visual,.exercise-photo{box-sizing:border-box;display:block;width:var(--le-exercise-frame);max-width:100%;margin:12px 0;border:1px solid #e5e1d8;border-radius:10px;overflow:hidden;background:var(--le-exercise-surface)}
+    .rp-visual:not(.rp-atlas)>img,.exercise-photo{display:block;width:100%;height:auto;max-height:none;aspect-ratio:1/1;object-fit:contain;object-position:center;background:var(--le-exercise-surface)}
+    .exercise-photo{width:var(--le-exercise-frame)}
+    .rp-visual.rp-atlas>.rp-photo-tile{box-sizing:border-box;width:100%;height:auto;aspect-ratio:1/1;overflow:hidden}
+    /* Preserve the original atlas crop; never stretch the full sheet into the frame. */
+    .rp-visual.rp-atlas>.rp-photo-tile>img{width:400%;height:200%;max-width:none;max-height:none;aspect-ratio:auto;object-fit:fill}
+    .lift-movement-guide>summary{display:flex;align-items:center;gap:12px;min-width:0}
+    .lift-movement-guide>summary>.rp-visual{width:var(--le-exercise-thumb);max-width:100%;flex:0 0 auto;margin:0}
+    .lift-movement-guide[open]>summary{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+    .lift-movement-guide[open]>summary>.rp-visual{width:var(--le-exercise-frame);max-width:100%;margin:0}
+    .lift-movement-guide>summary>.rp-visual figcaption{display:none}
+    .rp-library .rp-demo{min-width:0}
+    .rp-library .rp-visual{width:var(--le-exercise-frame);max-width:100%}
+    .rp-visual[hidden]{display:none!important}
+  </style>
 </head>
 <body>
   <div id="toast" class="toast" aria-live="polite"></div>
